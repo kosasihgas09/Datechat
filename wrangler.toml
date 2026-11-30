@@ -1,0 +1,11 @@
+name = "datechat-media"
+main = "worker.js"
+compatibility_date = "2026-11-30"
+
+[[durable_objects.bindings]]
+name = "VIEW_ONCE"
+class_name = "ViewOnceStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ViewOnceStore"]

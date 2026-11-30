@@ -140,6 +140,10 @@ let currentUser = null;
 let currentRoomId = null;
 
 let selectedMessage = null;
+
+function isViewOnceMessage(data) {
+  return !!(data && data.viewOnce === true);
+}
 const messageActionToolbar = document.getElementById("messageActionToolbar");
 const selectedMessageLabel = document.getElementById("selectedMessageLabel");
 const cancelMessageSelection = document.getElementById("cancelMessageSelection");
@@ -166,6 +170,10 @@ if (forwardSelectedMessage) {
   forwardSelectedMessage.addEventListener("click", function() {
     if (!selectedMessage || !currentUser ||
         !forwardMessagePanel || !forwardMessageTargets) return;
+    if (isViewOnceMessage(selectedMessage.data)) {
+      alert("Foto Lihat Sekali tidak dapat diteruskan.");
+      return;
+    }
 
     forwardMessageTargets.replaceChildren();
 
@@ -193,6 +201,10 @@ if (forwardSelectedMessage) {
       tombol.addEventListener("click", async function() {
         if (!selectedMessage || !currentUser) return;
 
+        if (isViewOnceMessage(selectedMessage.data)) {
+          alert("Foto Lihat Sekali tidak dapat diteruskan.");
+          return;
+        }
         const pesanAsal = selectedMessage;
         const uidPengirim = currentUser.uid;
         tombol.disabled = true;
@@ -265,6 +277,10 @@ if (forwardUsernameSearch && forwardUsernameInput && forwardUsernameResult) {
 
     if (!selectedMessage || !currentUser) {
       forwardUsernameResult.textContent = "Pilih pesan yang ingin diteruskan terlebih dahulu.";
+      return;
+    }
+    if (isViewOnceMessage(selectedMessage.data)) {
+      forwardUsernameResult.textContent = "Foto Lihat Sekali tidak dapat diteruskan.";
       return;
     }
 
@@ -364,6 +380,10 @@ if (forwardUsernameSearch && forwardUsernameInput && forwardUsernameResult) {
       tombolKirim.addEventListener("click", async function() {
         if (!selectedMessage || !currentUser) return;
 
+        if (isViewOnceMessage(selectedMessage.data)) {
+          alert("Foto Lihat Sekali tidak dapat diteruskan.");
+          return;
+        }
         const pesanAsal = selectedMessage;
         const uidPengirim = currentUser.uid;
 
@@ -583,6 +603,9 @@ function pilihPesanAksi(roomId, messageId, data, bubble, milikSaya) {
 
   if (copySelectedMessage) {
     copySelectedMessage.hidden = !data.text;
+  }
+  if (forwardSelectedMessage) {
+    forwardSelectedMessage.hidden = isViewOnceMessage(data);
   }
 }
 
@@ -3785,13 +3808,65 @@ if (data.text && data.text.trim()) {
         isiPesan.className = "message-text";
 
         if (data.mediaUrl && data.mediaType === "image") {
-          const foto = document.createElement("img");
-          foto.className = "message-media-image";
-          foto.src = data.mediaUrl;
-          foto.alt = data.mediaName || "Foto";
-          foto.loading = "lazy";
-          foto.decoding = "async";
-          isiPesan.appendChild(foto);
+          if (data.viewOnce === true) {
+            const kartuLihatSekali = document.createElement("div");
+            kartuLihatSekali.className = "message-view-once";
+
+            const ikonLihatSekali = document.createElement("span");
+            ikonLihatSekali.className = "message-view-once-icon";
+            ikonLihatSekali.textContent = "1";
+
+            const infoLihatSekali = document.createElement("span");
+            infoLihatSekali.className = "message-view-once-info";
+
+            const judulLihatSekali = document.createElement("strong");
+            judulLihatSekali.textContent = milikSaya
+              ? "Foto Lihat Sekali dikirim"
+              : "Foto Lihat Sekali";
+
+            const keteranganLihatSekali = document.createElement("small");
+            keteranganLihatSekali.textContent = milikSaya
+              ? "Penerima dapat membukanya satu kali"
+              : "Foto hanya dapat dibuka satu kali";
+
+            infoLihatSekali.appendChild(judulLihatSekali);
+            infoLihatSekali.appendChild(keteranganLihatSekali);
+
+            kartuLihatSekali.appendChild(ikonLihatSekali);
+            kartuLihatSekali.appendChild(infoLihatSekali);
+
+            if (!milikSaya) {
+              const tombolBuka = document.createElement("button");
+              tombolBuka.type = "button";
+              tombolBuka.className = "message-view-once-button";
+
+              const keyLihatSekali = currentUser.uid + ":" + roomId + ":" + item.id;
+              const sudahDibuka = viewOnceOpenedMessages.has(keyLihatSekali);
+
+              tombolBuka.textContent = sudahDibuka
+                ? "Sudah dibuka"
+                : "Buka Sekali";
+              tombolBuka.disabled = sudahDibuka;
+
+              tombolBuka.addEventListener("click", async function(event) {
+                event.stopPropagation();
+                event.preventDefault();
+                await bukaFotoLihatSekali(roomId, item.id, tombolBuka);
+              });
+
+              kartuLihatSekali.appendChild(tombolBuka);
+            }
+
+            isiPesan.appendChild(kartuLihatSekali);
+          } else {
+            const foto = document.createElement("img");
+            foto.className = "message-media-image";
+            foto.src = data.mediaUrl;
+            foto.alt = data.mediaName || "Foto";
+            foto.loading = "lazy";
+            foto.decoding = "async";
+            isiPesan.appendChild(foto);
+          }
         }
 
         if (data.mediaUrl && data.mediaType === "video") {
@@ -4243,11 +4318,152 @@ document.querySelectorAll(".conversation-tabs button")
 const IMAGEKIT_PUBLIC_KEY = "public_L8LVQdiZUxSw81uEq1EBvF0WuFk=";
 const IMAGEKIT_AUTH_URL =
   "https://datechat-media.sopojaro23.workers.dev/auth";
+const IMAGEKIT_VIEW_ONCE_UPLOAD_URL =
+  "https://datechat-media.sopojaro23.workers.dev/view-once/upload";
+const IMAGEKIT_VIEW_ONCE_OPEN_URL =
+  "https://datechat-media.sopojaro23.workers.dev/view-once/open";
 const IMAGEKIT_UPLOAD_URL =
   "https://upload.imagekit.io/api/v1/files/upload";
 
 const BATAS_FOTO = 25 * 1024 * 1024;
 const BATAS_VIDEO = 100 * 1024 * 1024;
+
+// PENAMPIL FOTO LIHAT SEKALI
+const viewOnceOpenedMessages = new Set();
+let viewOnceModal = null;
+let viewOnceImage = null;
+let viewOnceObjectURL = null;
+
+function tutupModalLihatSekali() {
+  if (viewOnceImage) {
+    viewOnceImage.removeAttribute("src");
+  }
+
+  if (viewOnceObjectURL) {
+    URL.revokeObjectURL(viewOnceObjectURL);
+    viewOnceObjectURL = null;
+  }
+
+  if (viewOnceModal) {
+    viewOnceModal.hidden = true;
+  }
+}
+
+function siapkanModalLihatSekali() {
+  if (viewOnceModal) return;
+
+  const modal = document.createElement("section");
+  modal.className = "view-once-modal";
+  modal.hidden = true;
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-label", "Foto Lihat Sekali");
+
+  const header = document.createElement("header");
+  header.className = "view-once-modal-header";
+
+  const judul = document.createElement("strong");
+  judul.textContent = "Foto Lihat Sekali";
+
+  const tutup = document.createElement("button");
+  tutup.type = "button";
+  tutup.className = "view-once-modal-close";
+  tutup.textContent = "✕";
+  tutup.setAttribute("aria-label", "Tutup foto");
+  tutup.addEventListener("click", tutupModalLihatSekali);
+
+  const gambar = document.createElement("img");
+  gambar.className = "view-once-modal-image";
+  gambar.alt = "Foto yang hanya dapat dilihat sekali";
+
+  header.appendChild(judul);
+  header.appendChild(tutup);
+  modal.appendChild(header);
+  modal.appendChild(gambar);
+
+  modal.addEventListener("click", function(event) {
+    if (event.target === modal) {
+      tutupModalLihatSekali();
+    }
+  });
+
+  document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape" && !modal.hidden) {
+      tutupModalLihatSekali();
+    }
+  });
+
+  document.body.appendChild(modal);
+  viewOnceModal = modal;
+  viewOnceImage = gambar;
+}
+
+async function bukaFotoLihatSekali(roomId, messageId, tombol) {
+  if (!currentUser) {
+    alert("Sesi login tidak tersedia. Silakan masuk kembali.");
+    return;
+  }
+
+  const key = currentUser.uid + ":" + roomId + ":" + messageId;
+
+  if (viewOnceOpenedMessages.has(key) || tombol.disabled) return;
+
+  tombol.disabled = true;
+  tombol.textContent = "Membuka foto...";
+
+  try {
+    const idToken = await currentUser.getIdToken();
+
+    const response = await fetch(IMAGEKIT_VIEW_ONCE_OPEN_URL, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + idToken,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        roomId: roomId,
+        messageId: messageId
+      })
+    });
+
+    if (!response.ok) {
+      const pesan = await response.text();
+
+      if (response.status === 409) {
+        viewOnceOpenedMessages.add(key);
+        tombol.textContent = "Sudah dibuka";
+        throw new Error("Foto ini sudah pernah dibuka.");
+      }
+
+      throw new Error(pesan || "Foto gagal dibuka.");
+    }
+
+    const blob = await response.blob();
+
+    if (!blob.type || !blob.type.startsWith("image/") || !blob.size) {
+      throw new Error("Data foto tidak valid.");
+    }
+
+    tutupModalLihatSekali();
+    siapkanModalLihatSekali();
+
+    viewOnceObjectURL = URL.createObjectURL(blob);
+    viewOnceImage.src = viewOnceObjectURL;
+    viewOnceModal.hidden = false;
+
+    viewOnceOpenedMessages.add(key);
+    tombol.textContent = "Sudah dibuka";
+
+  } catch (error) {
+    if (!viewOnceOpenedMessages.has(key)) {
+      tombol.disabled = false;
+      tombol.textContent = "Buka Sekali";
+    }
+
+    alert(error.message || "Gagal membuka foto. Silakan coba lagi.");
+  }
+}
+
 
 async function siapkanFotoUntukUpload(file) {
   const MAX_PIXEL_FOTO = 20_000_000;
@@ -4303,7 +4519,341 @@ async function siapkanFotoUntukUpload(file) {
   });
 }
 
-async function uploadMediaDateChat(file, mediaType) {
+
+// DATECHAT PHOTO EDITOR
+const photoEditor = document.getElementById("photoEditor");
+const photoEditorCanvas = document.getElementById("photoEditorCanvas");
+const photoEditorCaption = document.getElementById("photoEditorCaption");
+const photoEditorHD = document.getElementById("photoEditorHD");
+
+let photoEditorFile = null;
+let photoEditorImage = null;
+let photoEditorRotation = 0;
+let photoEditorSquareCrop = false;
+let photoEditorObjectURL = null;
+let photoEditorFreeCropMode = false;
+let photoEditorFreeCropRect = null;
+let photoEditorCropStart = null;
+
+function buatCanvasRotasiPhotoEditorDateChat() {
+  if (!photoEditorImage) return null;
+
+  const img = photoEditorImage;
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const putar = photoEditorRotation % 180 !== 0;
+
+  const hasil = document.createElement("canvas");
+  hasil.width = putar ? h : w;
+  hasil.height = putar ? w : h;
+
+  const ctx = hasil.getContext("2d");
+  ctx.translate(hasil.width / 2, hasil.height / 2);
+  ctx.rotate(photoEditorRotation * Math.PI / 180);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+
+  return hasil;
+}
+
+function gambarUlangPhotoEditorDateChat() {
+  if (!photoEditorImage) return;
+
+  const canvas = photoEditorCanvas;
+  const ctx = canvas.getContext("2d");
+  const dasar = buatCanvasRotasiPhotoEditorDateChat();
+
+  canvas.width = dasar.width;
+  canvas.height = dasar.height;
+  ctx.drawImage(dasar, 0, 0);
+
+  const r = photoEditorFreeCropRect;
+  if (r && r.w > 0 && r.h > 0) {
+    ctx.fillStyle = "rgba(0,0,0,0.58)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.drawImage(
+      dasar,
+      r.x, r.y, r.w, r.h,
+      r.x, r.y, r.w, r.h
+    );
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = Math.max(2, canvas.width / 500);
+    ctx.setLineDash([10, 6]);
+    ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.setLineDash([]);
+  }
+}
+
+function posisiCropEditor(event) {
+  const rect = photoEditorCanvas.getBoundingClientRect();
+
+  return {
+    x: Math.max(0, Math.min(
+      photoEditorCanvas.width,
+      (event.clientX - rect.left) * photoEditorCanvas.width / rect.width
+    )),
+    y: Math.max(0, Math.min(
+      photoEditorCanvas.height,
+      (event.clientY - rect.top) * photoEditorCanvas.height / rect.height
+    ))
+  };
+}
+
+photoEditorCanvas.addEventListener("pointerdown", function(event) {
+  if (!photoEditorFreeCropMode || !photoEditorImage) return;
+
+  event.preventDefault();
+
+  photoEditorCropStart = posisiCropEditor(event);
+  photoEditorFreeCropRect = {
+    x: photoEditorCropStart.x,
+    y: photoEditorCropStart.y,
+    w: 1,
+    h: 1
+  };
+
+  photoEditorCanvas.setPointerCapture(event.pointerId);
+  gambarUlangPhotoEditorDateChat();
+});
+
+photoEditorCanvas.addEventListener("pointermove", function(event) {
+  if (!photoEditorFreeCropMode || !photoEditorCropStart) return;
+
+  event.preventDefault();
+
+  const pos = posisiCropEditor(event);
+  const awal = photoEditorCropStart;
+
+  photoEditorFreeCropRect = {
+    x: Math.min(awal.x, pos.x),
+    y: Math.min(awal.y, pos.y),
+    w: Math.abs(pos.x - awal.x),
+    h: Math.abs(pos.y - awal.y)
+  };
+
+  gambarUlangPhotoEditorDateChat();
+});
+
+function selesaiCropBebasDateChat(event) {
+  if (!photoEditorCropStart) return;
+
+  const pos = posisiCropEditor(event);
+  const awal = photoEditorCropStart;
+
+  photoEditorFreeCropRect = {
+    x: Math.min(awal.x, pos.x),
+    y: Math.min(awal.y, pos.y),
+    w: Math.abs(pos.x - awal.x),
+    h: Math.abs(pos.y - awal.y)
+  };
+
+  photoEditorCropStart = null;
+
+  if (
+    photoEditorFreeCropRect.w < 10 ||
+    photoEditorFreeCropRect.h < 10
+  ) {
+    photoEditorFreeCropRect = null;
+  }
+
+  gambarUlangPhotoEditorDateChat();
+}
+
+photoEditorCanvas.addEventListener("pointerup", selesaiCropBebasDateChat);
+
+photoEditorCanvas.addEventListener("pointercancel", function() {
+  photoEditorCropStart = null;
+  photoEditorFreeCropRect = null;
+  gambarUlangPhotoEditorDateChat();
+});
+
+async function bukaPhotoEditorDateChat(file) {
+  if (!file || !file.type.startsWith("image/")) {
+    alert("File foto tidak dapat dibuka untuk diedit.");
+    return;
+  }
+
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+
+  img.onload = function() {
+    if (photoEditorObjectURL) URL.revokeObjectURL(photoEditorObjectURL);
+    photoEditorObjectURL = url;
+    photoEditorFile = file;
+    photoEditorImage = img;
+    photoEditorRotation = 0;
+    photoEditorSquareCrop = false;
+    photoEditorFreeCropMode = false;
+    photoEditorFreeCropRect = null;
+    photoEditorCropStart = null;
+    document.getElementById("photoEditorFreeCrop").classList.remove("active");
+    photoEditorCaption.value = "";
+    photoEditorHD.checked = false;
+    document.getElementById("photoEditorViewOnce").checked = false;
+
+    const tombolPotong = document.getElementById("photoEditorCrop");
+    if (tombolPotong) tombolPotong.textContent = "Potong 1:1";
+
+    gambarUlangPhotoEditorDateChat();
+    photoEditor.hidden = false;
+  };
+
+  img.onerror = function() {
+    URL.revokeObjectURL(url);
+    alert("Foto tidak dapat dibuka oleh browser. Jika format HEIC/HEIF, coba gunakan JPG atau PNG.");
+  };
+
+  img.src = url;
+}
+
+function tutupPhotoEditorDateChat() {
+  photoEditor.hidden = true;
+  photoEditorFile = null;
+  photoEditorImage = null;
+  photoEditorFreeCropMode = false;
+  photoEditorFreeCropRect = null;
+  photoEditorCropStart = null;
+
+  if (photoEditorObjectURL) {
+    URL.revokeObjectURL(photoEditorObjectURL);
+    photoEditorObjectURL = null;
+  }
+
+  photoEditorCaption.value = "";
+  document.getElementById("photoEditorViewOnce").checked = false;
+}
+
+document.getElementById("photoEditorCancel").addEventListener("click", tutupPhotoEditorDateChat);
+document.getElementById("photoEditorDiscard").addEventListener("click", tutupPhotoEditorDateChat);
+
+document.getElementById("photoEditorRotate").addEventListener("click", function() {
+  if (!photoEditorImage) return;
+  photoEditorRotation = (photoEditorRotation + 90) % 360;
+  photoEditorFreeCropRect = null;
+  photoEditorSquareCrop = false;
+  gambarUlangPhotoEditorDateChat();
+});
+
+document.getElementById("photoEditorCrop").addEventListener("click", function() {
+  if (!photoEditorImage) return;
+
+  photoEditorFreeCropMode = false;
+  photoEditorSquareCrop = !photoEditorSquareCrop;
+
+  const tombolBebas = document.getElementById("photoEditorFreeCrop");
+  tombolBebas.classList.remove("active");
+
+  if (photoEditorSquareCrop) {
+    const sisi = Math.min(photoEditorCanvas.width, photoEditorCanvas.height);
+    photoEditorFreeCropRect = {
+      x: (photoEditorCanvas.width - sisi) / 2,
+      y: (photoEditorCanvas.height - sisi) / 2,
+      w: sisi,
+      h: sisi
+    };
+    this.textContent = "Asli";
+  } else {
+    photoEditorFreeCropRect = null;
+    this.textContent = "Potong 1:1";
+  }
+
+  gambarUlangPhotoEditorDateChat();
+});
+
+document.getElementById("photoEditorFreeCrop").addEventListener("click", function() {
+  if (!photoEditorImage) return;
+
+  photoEditorFreeCropMode = !photoEditorFreeCropMode;
+  photoEditorSquareCrop = false;
+  photoEditorFreeCropRect = null;
+
+  document.getElementById("photoEditorCrop").textContent = "Potong 1:1";
+  this.classList.toggle("active", photoEditorFreeCropMode);
+
+  gambarUlangPhotoEditorDateChat();
+});
+
+async function hasilPhotoEditorDateChat() {
+  if (!photoEditorImage) {
+    throw new Error("Foto editor belum siap.");
+  }
+
+  const dasar = buatCanvasRotasiPhotoEditorDateChat();
+  const r = photoEditorFreeCropRect;
+
+  const hasil = document.createElement("canvas");
+
+  if (r && r.w >= 10 && r.h >= 10) {
+    hasil.width = Math.round(r.w);
+    hasil.height = Math.round(r.h);
+
+    hasil.getContext("2d").drawImage(
+      dasar,
+      r.x, r.y, r.w, r.h,
+      0, 0, hasil.width, hasil.height
+    );
+  } else {
+    hasil.width = dasar.width;
+    hasil.height = dasar.height;
+    hasil.getContext("2d").drawImage(dasar, 0, 0);
+  }
+
+  const kualitas = photoEditorHD.checked ? 0.98 : 0.88;
+
+  const blob = await new Promise(function(resolve, reject) {
+    hasil.toBlob(function(result) {
+      if (result) resolve(result);
+      else reject(new Error("Gagal memproses foto."));
+    }, "image/jpeg", kualitas);
+  });
+
+  const nama = (photoEditorFile.name || "foto")
+    .replace(/\.[^.]+$/, "") + "-datechat.jpg";
+
+  return new File([blob], nama, {
+    type: "image/jpeg",
+    lastModified: Date.now()
+  });
+}
+
+document.getElementById("photoEditorSend").addEventListener("click", async function() {
+  if (!currentUser || !currentRoomId) {
+    alert("Buka percakapan terlebih dahulu.");
+    return;
+  }
+
+  const tombol = this;
+  tombol.disabled = true;
+  const statusUpload = document.createElement("div");
+  statusUpload.className = "system-message";
+  statusUpload.textContent = "Sedang memproses dan mengirim foto...";
+  messages.appendChild(statusUpload);
+  messages.scrollTop = messages.scrollHeight;
+
+  try {
+    const fileHasil = await hasilPhotoEditorDateChat();
+    if (fileHasil.size > BATAS_FOTO) {
+      throw new Error("Ukuran hasil foto melebihi batas 25 MB.");
+    }
+
+    await uploadMediaDateChat(
+      fileHasil,
+      "image",
+      photoEditorCaption.value.trim(),
+      document.getElementById("photoEditorViewOnce").checked
+    );
+    tutupPhotoEditorDateChat();
+  } catch (error) {
+    console.error("Editor foto gagal:", error);
+    alert("Foto gagal dikirim: " + error.message);
+  } finally {
+    statusUpload.remove();
+    tombol.disabled = false;
+  }
+});
+
+async function uploadMediaDateChat(file, mediaType, caption = '', viewOnce = false) {
   const user = currentUser;
   const roomId = currentRoomId;
   const balasanAktif = selectedReply;
@@ -4328,47 +4878,75 @@ async function uploadMediaDateChat(file, mediaType) {
       ? await siapkanFotoUntukUpload(file)
       : file;
 
-  const idToken = await user.getIdToken();
-
-  const authResponse = await fetch(IMAGEKIT_AUTH_URL, {
-    method: "POST",
-    headers: {
-      "Authorization": "Bearer " + idToken,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({})
-  });
-
-  const authData = await authResponse.json();
-
-  if (!authResponse.ok) {
-    throw new Error(authData.error || "Gagal meminta izin upload.");
+  if (viewOnce && mediaType !== "image") {
+    throw new Error("Lihat Sekali hanya tersedia untuk foto.");
   }
 
-  const formData = new FormData();
-  formData.append("file", fileUpload);
-  formData.append(
-    "fileName",
-    user.uid + "_" + Date.now() + "_" + fileUpload.name
-  );
-  formData.append("publicKey", IMAGEKIT_PUBLIC_KEY);
-  formData.append("token", authData.token);
-  formData.append("expire", String(authData.expire));
-  formData.append("signature", authData.signature);
-  formData.append("folder", "/Home/DateChat/chat-media");
-  formData.append("useUniqueFileName", "true");
+  const idToken = await user.getIdToken();
+  let uploadData;
 
-  const uploadResponse = await fetch(IMAGEKIT_UPLOAD_URL, {
-    method: "POST",
-    body: formData
-  });
+  if (viewOnce) {
+    const formPrivat = new FormData();
+    formPrivat.append("file", fileUpload, fileUpload.name);
 
-  const uploadData = await uploadResponse.json();
+    const responsePrivat = await fetch(IMAGEKIT_VIEW_ONCE_UPLOAD_URL, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + idToken
+      },
+      body: formPrivat
+    });
 
-  if (!uploadResponse.ok || !uploadData.url) {
-    throw new Error(
-      uploadData.message || uploadData.help || "Upload ke ImageKit gagal."
+    const dataPrivat = await responsePrivat.json();
+
+    if (!responsePrivat.ok || !dataPrivat.url || !dataPrivat.fileId) {
+      throw new Error(
+        dataPrivat.error || "Gagal mengunggah foto Lihat Sekali."
+      );
+    }
+
+    uploadData = dataPrivat;
+  } else {
+    const authResponse = await fetch(IMAGEKIT_AUTH_URL, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + idToken,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({})
+    });
+
+    const authData = await authResponse.json();
+
+    if (!authResponse.ok) {
+      throw new Error(authData.error || "Gagal meminta izin upload.");
+    }
+
+    const formData = new FormData();
+    formData.append("file", fileUpload);
+    formData.append(
+      "fileName",
+      user.uid + "_" + Date.now() + "_" + fileUpload.name
     );
+    formData.append("publicKey", IMAGEKIT_PUBLIC_KEY);
+    formData.append("token", authData.token);
+    formData.append("expire", String(authData.expire));
+    formData.append("signature", authData.signature);
+    formData.append("folder", "/Home/DateChat/chat-media");
+    formData.append("useUniqueFileName", "true");
+
+    const uploadResponse = await fetch(IMAGEKIT_UPLOAD_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    uploadData = await uploadResponse.json();
+
+    if (!uploadResponse.ok || !uploadData.url) {
+      throw new Error(
+        uploadData.message || uploadData.help || "Upload ke ImageKit gagal."
+      );
+    }
   }
 
   if (!currentUser || currentUser.uid !== user.uid) {
@@ -4392,7 +4970,7 @@ async function uploadMediaDateChat(file, mediaType) {
 
   const pesanMedia = {
     senderId: user.uid,
-    text: "",
+    text: mediaType === "image" ? caption : "",
     mediaType: mediaType,
     mediaUrl: uploadData.url,
     mediaFileId: uploadData.fileId || "",
@@ -4403,6 +4981,10 @@ async function uploadMediaDateChat(file, mediaType) {
     deliveredTo: [],
     readBy: []
   };
+
+  if (viewOnce) {
+    pesanMedia.viewOnce = true;
+  }
 
   if (balasanAktif) {
     pesanMedia.replyTo = {
@@ -4488,7 +5070,12 @@ function handleMedia(inputId, mediaType, sumber) {
     messages.scrollTop = messages.scrollHeight;
 
     try {
-      await uploadMediaDateChat(file, mediaType);
+      if (mediaType === "image") {
+        mediaPanel.hidden = true;
+        await bukaPhotoEditorDateChat(file);
+      } else {
+        await uploadMediaDateChat(file, mediaType);
+      }
     } catch (error) {
       console.error("Upload media gagal:", error);
       alert("Media gagal dikirim: " + error.message);
@@ -4547,6 +5134,7 @@ function hapusPreviewKameraDateChat() {
   cameraPreviewImage.removeAttribute("src");
   cameraPreviewVideo.removeAttribute("src");
   cameraPreviewActions.hidden = true;
+  document.getElementById("cameraSend").textContent = "Kirim";
   cameraCapture.hidden = false;
   document.getElementById("cameraGalleryButton").hidden = false;
   document.querySelector(".datechat-camera-modes").hidden = false;
@@ -4705,6 +5293,8 @@ function tampilkanPreviewKameraDateChat(file, mediaType) {
   document.querySelector(".datechat-camera-modes").hidden = true;
   document.getElementById("cameraSwitch").hidden = true;
   cameraPreviewActions.hidden = false;
+  document.getElementById("cameraSend").textContent =
+    mediaType === "image" ? "Edit foto" : "Kirim";
   cameraRecordStatus.textContent = "Pratinjau " + (mediaType === "image" ? "foto" : "video");
 }
 
@@ -4718,22 +5308,66 @@ async function ambilFotoDateChat() {
   cameraCanvas.height = cameraLiveVideo.videoHeight;
 
   const context = cameraCanvas.getContext("2d");
-  context.drawImage(cameraLiveVideo, 0, 0);
+  if (!context) {
+    alert("Tidak dapat menyiapkan kanvas foto.");
+    return;
+  }
 
-  cameraCanvas.toBlob(blob => {
-    if (!blob) {
-      alert("Foto gagal diambil.");
-      return;
+  try {
+    context.drawImage(cameraLiveVideo, 0, 0);
+  } catch (error) {
+    console.error("Gagal menggambar foto kamera:", error);
+    alert("Gagal mengambil gambar dari kamera. Coba lagi.");
+    return;
+  }
+
+  function tampilkanFileFoto(blob) {
+    try {
+      if (blob && blob.size > 0) {
+        const file = new File(
+          [blob],
+          "datechat-foto-" + Date.now() + ".jpg",
+          { type: blob.type || "image/jpeg" }
+        );
+        tampilkanPreviewKameraDateChat(file, "image");
+        return;
+      }
+
+      const dataUrl = cameraCanvas.toDataURL("image/jpeg", 0.92);
+      const bagian = dataUrl.split(",");
+      if (bagian.length !== 2) throw new Error("Format foto tidak valid.");
+
+      const mimeMatch = bagian[0].match(/data:(.*?);base64/);
+      const mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";
+      const binary = atob(bagian[1]);
+      const bytes = new Uint8Array(binary.length);
+
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      const file = new File(
+        [bytes],
+        "datechat-foto-" + Date.now() + ".jpg",
+        { type: mimeType }
+      );
+      tampilkanPreviewKameraDateChat(file, "image");
+    } catch (error) {
+      console.error("Gagal mengubah hasil kamera menjadi file:", error);
+      alert("Foto gagal diproses oleh browser. Coba ambil foto lagi.");
     }
+  }
 
-    const file = new File(
-      [blob],
-      "datechat-foto-" + Date.now() + ".jpg",
-      { type: "image/jpeg" }
-    );
-
-    tampilkanPreviewKameraDateChat(file, "image");
-  }, "image/jpeg", 0.92);
+  try {
+    if (typeof cameraCanvas.toBlob === "function") {
+      cameraCanvas.toBlob(tampilkanFileFoto, "image/jpeg", 0.92);
+    } else {
+      tampilkanFileFoto(null);
+    }
+  } catch (error) {
+    console.warn("toBlob gagal, mencoba metode cadangan:", error);
+    tampilkanFileFoto(null);
+  }
 }
 
 function mulaiRekamVideoDateChat() {
@@ -4915,8 +5549,13 @@ document.getElementById("cameraSend").addEventListener("click", async function()
   messages.scrollTop = messages.scrollHeight;
 
   try {
-    await uploadMediaDateChat(file, mediaType);
-    tutupKameraDateChat();
+    if (mediaType === "image") {
+      tutupKameraDateChat();
+      await bukaPhotoEditorDateChat(file);
+    } else {
+      await uploadMediaDateChat(file, mediaType);
+      tutupKameraDateChat();
+    }
   } catch (error) {
     console.error("Upload kamera gagal:", error);
     alert("Media gagal dikirim: " + error.message);
