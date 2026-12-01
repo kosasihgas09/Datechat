@@ -288,7 +288,7 @@ async function bukaFotoSekali(request, env, origin) {
 
     // Tanda tangani URL hanya di server. Jangan kirim URL ini ke browser.
     const endpointPrefix = "/mnibhtavn/";
-    const relativePath = "/" + privateUrl.pathname.slice(endpointPrefix.length);
+    const relativePath = privateUrl.pathname.slice(endpointPrefix.length);
     const expire = Math.floor(Date.now() / 1000) + 60;
 
     tahapViewOnce = "IMAGEKIT_SIGNING";
