@@ -6047,4 +6047,57 @@ if (lastSeenVisibilitySelect) {
       }
     }
   });
+
+// DATECHAT - FULL SCREEN PHOTO VIEWER
+(function () {
+  let viewer = document.getElementById("datechat-chat-photo-viewer");
+
+  if (!viewer) {
+    viewer = document.createElement("div");
+    viewer.id = "datechat-chat-photo-viewer";
+    viewer.className = "chat-photo-viewer";
+    viewer.hidden = true;
+
+    const gambar = document.createElement("img");
+    gambar.className = "chat-photo-viewer-image";
+    gambar.alt = "Foto percakapan";
+
+    const tutup = document.createElement("button");
+    tutup.type = "button";
+    tutup.className = "chat-photo-viewer-close";
+    tutup.textContent = "×";
+    tutup.setAttribute("aria-label", "Tutup foto");
+
+    viewer.appendChild(gambar);
+    viewer.appendChild(tutup);
+    document.body.appendChild(viewer);
+
+    function tutupViewer() {
+      viewer.hidden = true;
+      gambar.removeAttribute("src");
+    }
+
+    tutup.addEventListener("click", tutupViewer);
+
+    viewer.addEventListener("click", function (event) {
+      if (event.target === viewer) tutupViewer();
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !viewer.hidden) {
+        tutupViewer();
+      }
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    const foto = event.target.closest(".message-media-image");
+    if (!foto || !foto.src) return;
+
+    event.preventDefault();
+    viewer.querySelector("img").src = foto.src;
+    viewer.hidden = false;
+  });
+})();
+
 })();

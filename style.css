@@ -4676,3 +4676,45 @@ button {
 .photo-editor-footer {
   padding-top: 14px;
 }
+
+/* DATECHAT - FULL SCREEN CHAT PHOTO VIEWER */
+.chat-photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: #000;
+}
+
+.chat-photo-viewer[hidden] {
+  display: none;
+}
+
+.chat-photo-viewer-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.chat-photo-viewer-close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(45, 45, 55, .8);
+  font-size: 32px;
+  line-height: 1;
+  cursor: pointer;
+}
