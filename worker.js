@@ -410,8 +410,16 @@ async function bukaFotoSekali(request, env, origin) {
     });
 
   } catch (error) {
-    console.error("VIEW_ONCE_OPEN_ERROR", { tahap: tahapViewOnce, namaError: error?.name || "Error" });
-    return json({ error: "Terjadi kesalahan saat membuka foto." }, 500, origin);
+    const namaError = error?.name || "Error";
+    console.error("VIEW_ONCE_OPEN_ERROR", {
+      tahap: tahapViewOnce,
+      namaError
+    });
+    return json({
+      error: "Terjadi kesalahan saat membuka foto.",
+      tahap: tahapViewOnce,
+      namaError
+    }, 500, origin);
   }
 }
 
