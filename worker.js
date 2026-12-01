@@ -221,6 +221,8 @@ async function bukaFotoSekali(request, env, origin) {
     "Authorization": "Bearer " + user.idToken
   };
 
+  let tahapViewOnce = "FIRESTORE_ROOM";
+
   try {
     // Pastikan akun merupakan anggota ruang chat.
     const roomResponse = await fetch(
@@ -241,6 +243,7 @@ async function bukaFotoSekali(request, env, origin) {
     }
 
     // Ambil dokumen pesan menggunakan token pengguna.
+    tahapViewOnce = "FIRESTORE_MESSAGE";
     const messageResponse = await fetch(
       firestoreBase + "/rooms/" + encodeURIComponent(roomId) +
       "/messages/" + encodeURIComponent(messageId),
@@ -288,6 +291,7 @@ async function bukaFotoSekali(request, env, origin) {
     const relativePath = "/" + privateUrl.pathname.slice(endpointPrefix.length);
     const expire = Math.floor(Date.now() / 1000) + 60;
 
+    tahapViewOnce = "IMAGEKIT_SIGNING";
     const signingKey = await crypto.subtle.importKey(
       "raw",
       new TextEncoder().encode(env.IMAGEKIT_PRIVATE_KEY),
@@ -309,6 +313,7 @@ async function bukaFotoSekali(request, env, origin) {
     privateUrl.searchParams.set("ik-t", String(expire));
     privateUrl.searchParams.set("ik-s", signature);
 
+    tahapViewOnce = "IMAGEKIT_FETCH";
     const imageResponse = await fetch(privateUrl.toString(), {
       redirect: "error"
     });
@@ -325,6 +330,7 @@ async function bukaFotoSekali(request, env, origin) {
 
 
     // Pastikan seluruh isi gambar diterima sebelum kesempatan dikunci.
+    tahapViewOnce = "IMAGE_READ";
     const reader = imageResponse.body?.getReader();
     if (!reader) {
       return json({ error: "Data foto tidak dapat dibaca." }, 502, origin);
@@ -359,6 +365,7 @@ async function bukaFotoSekali(request, env, origin) {
     const objectId = env.VIEW_ONCE.idFromName(objectName);
     const object = env.VIEW_ONCE.get(objectId);
 
+    tahapViewOnce = "DURABLE_OBJECT_CLAIM";
     const claimResponse = await object.fetch(
       "https://view-once.internal/claim",
       {
@@ -403,6 +410,7 @@ async function bukaFotoSekali(request, env, origin) {
     });
 
   } catch (error) {
+    console.error("VIEW_ONCE_OPEN_ERROR", { tahap: tahapViewOnce, namaError: error?.name || "Error" });
     return json({ error: "Terjadi kesalahan saat membuka foto." }, 500, origin);
   }
 }
