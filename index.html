@@ -584,44 +584,40 @@
     <input type="file" id="videoInput" accept="video/*" hidden>
 
     <section id="photoEditor" class="photo-editor" hidden>
-      <header class="photo-editor-header">
-        <button type="button" id="photoEditorCancel" aria-label="Batal">✕</button>
-        <strong>Edit foto</strong>
-        <label class="photo-editor-hd">
-          <input type="checkbox" id="photoEditorHD">
-          <span>HD</span>
-        </label>
-      </header>
+  <header class="photo-editor-header">
+    <button type="button" id="photoEditorCancel" aria-label="Batal" title="Batal">✕</button>
 
-      <div class="photo-editor-stage">
-        <canvas id="photoEditorCanvas"></canvas>
-      </div>
+    <div class="photo-editor-tools">
+      <button type="button" id="photoEditorCrop" aria-label="Crop 1:1" title="Crop 1:1">Potong</button>
+      <button type="button" id="photoEditorFreeCrop" aria-label="Crop bebas" title="Crop bebas">Crop Bebas</button>
+      <button type="button" id="photoEditorRotate" aria-label="Putar foto" title="Putar 90°">Putar 90°</button>
+    </div>
 
-      <div class="photo-editor-tools">
-        <button type="button" id="photoEditorCrop">Potong</button>
-        <button type="button" id="photoEditorFreeCrop">Crop Bebas</button>
-        <button type="button" id="photoEditorRotate">Putar 90°</button>
-      </div>
+    <label class="photo-editor-hd">
+      <input type="checkbox" id="photoEditorHD">
+      <span>HD</span>
+    </label>
+  </header>
 
-      <div class="photo-editor-caption">
-        <input type="text" id="photoEditorCaption"
-          maxlength="2000" placeholder="Tambahkan keterangan...">
-      </div>
+  <div class="photo-editor-stage">
+    <canvas id="photoEditorCanvas"></canvas>
+  </div>
 
-      <label class="photo-editor-view-once">
-        <input type="checkbox" id="photoEditorViewOnce">
-        <span class="view-once-icon">1</span>
-        <span class="view-once-text">
-          <strong>Lihat Sekali</strong>
-          <small>Foto hanya dapat dibuka satu kali</small>
-        </span>
-      </label>
+  <div class="photo-editor-caption">
+    <input type="text" id="photoEditorCaption"
+      maxlength="2000" placeholder="Tambahkan keterangan...">
 
-      <footer class="photo-editor-footer">
-        <button type="button" id="photoEditorDiscard">Batal</button>
-        <button type="button" id="photoEditorSend">Kirim foto</button>
-      </footer>
-    </section>
+    <label class="photo-editor-view-once" title="Lihat Sekali" aria-label="Lihat Sekali">
+      <input type="checkbox" id="photoEditorViewOnce">
+      <span class="view-once-icon">1</span>
+    </label>
+  </div>
+
+  <footer class="photo-editor-footer">
+    <button type="button" id="photoEditorDiscard">Batal</button>
+    <button type="button" id="photoEditorSend">Kirim foto</button>
+  </footer>
+</section>
 
     <div id="forwardMessagePanel" class="forward-message-panel" hidden>
   <div class="forward-message-heading">

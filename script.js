@@ -5329,7 +5329,8 @@ async function ambilFotoDateChat() {
           "datechat-foto-" + Date.now() + ".jpg",
           { type: blob.type || "image/jpeg" }
         );
-        tampilkanPreviewKameraDateChat(file, "image");
+        tutupKameraDateChat();
+        bukaPhotoEditorDateChat(file);
         return;
       }
 
@@ -5351,7 +5352,8 @@ async function ambilFotoDateChat() {
         "datechat-foto-" + Date.now() + ".jpg",
         { type: mimeType }
       );
-      tampilkanPreviewKameraDateChat(file, "image");
+      tutupKameraDateChat();
+        bukaPhotoEditorDateChat(file);
     } catch (error) {
       console.error("Gagal mengubah hasil kamera menjadi file:", error);
       alert("Foto gagal diproses oleh browser. Coba ambil foto lagi.");
