@@ -315,7 +315,7 @@ async function bukaFotoSekali(request, env, origin) {
 
     tahapViewOnce = "IMAGEKIT_FETCH";
     const imageResponse = await fetch(privateUrl.toString(), {
-      redirect: "error"
+      redirect: "follow"
     });
 
     if (!imageResponse.ok) {
