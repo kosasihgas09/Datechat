@@ -319,7 +319,17 @@ async function bukaFotoSekali(request, env, origin) {
     });
 
     if (!imageResponse.ok) {
-      return json({ error: "Foto privat gagal diambil dari penyimpanan." }, 502, origin);
+      console.error("IMAGEKIT_FETCH_FAILED", {
+        status: imageResponse.status,
+        statusText: imageResponse.statusText,
+        contentType: imageResponse.headers.get("Content-Type") || ""
+      });
+
+      return json({
+        error: "Foto privat gagal diambil dari penyimpanan.",
+        tahap: "IMAGEKIT_FETCH",
+        status: imageResponse.status
+      }, 502, origin);
     }
 
     const contentType = imageResponse.headers.get("Content-Type") || "";
