@@ -1340,7 +1340,6 @@ button {
 /* =================================
    DATECHAT UI REFRESH
 ================================= */
-
 /* HEADER BERANDA */
 .home-header {
   position: relative;
@@ -1984,7 +1983,6 @@ button {
 /* =====================================
    DATECHAT PREMIUM - NAVIGASI BAWAH
 ===================================== */
-
 .home-screen {
   box-sizing: border-box;
   padding-bottom: 88px;
@@ -2049,7 +2047,6 @@ button {
 /* =====================================
    PANEL TEMAN
 ===================================== */
-
 #friendsPanel {
   padding: 12px;
   min-height: 300px;
@@ -2278,7 +2275,6 @@ button {
    DATECHAT PREMIUM REDESIGN
    KHUSUS BERANDA DAN RUANG CHAT
 ========================================= */
-
 :root {
   --dc-bg: #080f1e;
   --dc-panel: #101b32;
@@ -4717,4 +4713,524 @@ button {
   font-size: 32px;
   line-height: 1;
   cursor: pointer;
+}
+
+/* DATECHAT - REDESIGN PANEL EDIT PESAN */
+#chatScreen #messageEditPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  flex-shrink: 0;
+  padding: 18px 14px;
+  border-top: 1px solid rgba(98, 162, 255, .25);
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(160deg, #192d4b, #101b32);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, .22);
+}
+
+#chatScreen #messageEditPanel[hidden] {
+  display: none !important;
+}
+
+#chatScreen .message-edit-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#chatScreen .message-edit-heading-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 43px;
+}
+
+#chatScreen .message-edit-heading-text::before {
+  content: "✎";
+  position: absolute;
+  left: 2px;
+  top: 0;
+  color: #75b6ff;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+#chatScreen .message-edit-heading-text strong {
+  color: #f2f7ff;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+#chatScreen .message-edit-heading-text span {
+  color: #a9bdd8;
+  font-size: 12px;
+}
+
+#chatScreen .message-edit-heading > button {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px;
+  background: rgba(255,255,255,.07);
+  color: #fff;
+  font-size: 20px;
+}
+
+#chatScreen #messageEditTextarea {
+  width: 100%;
+  min-height: 100px;
+  max-height: 140px;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid rgba(120, 174, 245, .42);
+  border-radius: 16px;
+  outline: none;
+  background: rgba(10, 24, 45, .75);
+  color: #f3f7ff;
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+
+#chatScreen #messageEditTextarea:focus {
+  border-color: #55a5ff;
+  box-shadow: 0 0 0 3px rgba(85, 165, 255, .13);
+}
+
+#chatScreen .message-edit-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+#chatScreen .message-edit-actions button {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid rgba(145, 180, 225, .3);
+  border-radius: 14px;
+  background: #293e5d;
+  color: #edf4ff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#chatScreen .message-edit-actions #saveMessageEdit {
+  flex: 1.25;
+  border-color: transparent;
+  background: linear-gradient(135deg, #1685ff, #2563eb);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, .22);
+}
+
+#chatScreen .message-edit-actions button:disabled {
+  opacity: .6;
+}
+
+@media (max-width: 380px) {
+  #chatScreen #messageEditPanel {
+    padding: 13px 10px;
+    gap: 12px;
+  }
+
+  #chatScreen .message-edit-actions button {
+    min-height: 44px;
+    padding: 8px 7px;
+    font-size: 12px;
+  }
+}
+
+/* ANIMASI TYPING INDICATOR DATECHAT */
+.typing-dots {
+  display: inline-block;
+  margin-left: 3px;
+  animation: typingPulse 1s ease-in-out infinite;
+}
+
+@keyframes typingPulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+
+/* JAM DAN CENTANG SEJAJAR SEPERTI WHATSAPP */
+#chatScreen .message-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+  min-height: 12px;
+}
+
+#chatScreen .message-time {
+  display: inline;
+  margin-top: 0;
+  line-height: 1.2;
+}
+
+#chatScreen .message-status {
+  display: inline-block;
+  margin-top: 0;
+  padding-right: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* PERTAHANKAN BARIS BARU PADA PESAN */
+#chatScreen .message-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* DATECHAT - TAMPILAN SEDERHANA FOTO SEKALI LIHAT */
+.message-view-once {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  width: auto;
+  min-width: 145px;
+  min-height: 54px;
+  padding: 9px 14px;
+  border: 1px solid #29466b;
+  border-radius: 13px;
+  background: #111f34;
+  color: #fff;
+}
+
+.message-view-once-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 2px solid #8dbdff;
+  border-radius: 50%;
+  color: #8dbdff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.message-view-once-label {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.message-view-once-received {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.message-view-once-received:active {
+  background: #1a3150;
+}
+
+.message-view-once-opened {
+  opacity: .55;
+  cursor: default;
+}
+
+/* DATECHAT - WHATSAPP STYLE STICKER PICKER */
+#chatScreen #pickerPanel[hidden] {
+  display: none !important;
+}
+
+#chatScreen #pickerPanel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  height: auto;
+  max-height: min(38dvh, 320px);
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid rgba(57, 140, 255, 0.16);
+  border-radius: 16px;
+}
+
+.dc-picker-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex: 0 0 auto;
+  gap: 3px;
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  background: var(--panel);
+}
+
+.dc-picker-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.dc-picker-tab.active {
+  color: #fff;
+  background: rgba(57, 140, 255, 0.2);
+  box-shadow: inset 0 -2px 0 #398cff;
+}
+
+.dc-picker-content {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-content: start;
+  gap: 7px;
+  min-height: 0;
+  padding: 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dc-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 5px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--panel2);
+  color: white;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+.dc-picker-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  grid-column: 1 / -1;
+  min-height: 125px;
+  gap: 8px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+
+.dc-picker-empty strong {
+  color: white;
+  font-size: 15px;
+}
+
+.dc-picker-tab-icon,
+#chatScreen #pickerPanel .dc-sticker-tab-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: none !important;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dc-picker-tab.active .dc-picker-tab-icon {
+  stroke: #fff;
+}
+
+@media (max-width: 380px) {
+  .dc-picker-content {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .dc-picker-tab {
+    flex-basis: 38px;
+    width: 38px;
+    min-width: 38px;
+  }
+}
+
+@media (max-height: 600px) {
+  #chatScreen #pickerPanel:not([hidden]) {
+    max-height: min(30dvh, 210px);
+  }
+}
+
+/* DATECHAT - TOOLBAR PILIH PESAN GAYA WHATSAPP */
+#chatScreen .message-action-toolbar:not(.is-deleting) {
+  min-height: 56px;
+  padding: 6px 12px;
+  gap: 10px;
+  background: #14233b;
+}
+
+#chatScreen .message-action-info {
+  flex: 0 0 auto;
+  gap: 12px;
+}
+
+#chatScreen .message-action-info strong {
+  font-size: 18px;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+#chatScreen .message-action-info button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 40px;
+  flex: 0 0 38px;
+  border: 0;
+  border-radius: 50%;
+  padding: 7px;
+  background: transparent;
+  color: #ffffff;
+}
+
+#chatScreen .message-action-info button svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#chatScreen .message-action-buttons {
+  flex: 0 1 auto;
+  gap: 12px;
+}
+
+#chatScreen .message-action-buttons > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 42px;
+  min-height: 42px;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #ffffff;
+}
+
+#chatScreen .message-action-buttons > button[hidden] {
+  display: none !important;
+}
+
+#chatScreen .message-action-buttons > button svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.2;
+}
+
+#chatScreen .message-action-info button:active,
+#chatScreen .message-action-buttons > button:active {
+  background: rgba(255,255,255,.12);
+}
+
+/* DATECHAT - MODE EDIT PESAN */
+#chatScreen.is-editing-message .avatar,
+#chatScreen.is-editing-message .chat-person {
+  display: none !important;
+}
+
+#chatScreen #messageEditHeaderTitle {
+  display: block;
+  flex: 1;
+  color: #f2f7ff;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+#chatScreen #messageEditHeaderTitle[hidden] {
+  display: none !important;
+}
+
+#chatScreen.is-editing-message .chat-header {
+  justify-content: flex-start;
+}
+
+#chatScreen #messageEditPanel:not([hidden]) {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 9px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--dc-border);
+  background: #101b32;
+}
+
+#chatScreen #messageEditPanel .message-edit-heading {
+  display: none !important;
+}
+
+#chatScreen #messageEditPanel #messageEditTextarea {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 48px;
+  max-height: 120px;
+  padding: 12px 14px;
+  border: 1px solid rgba(120, 174, 245, .42);
+  border-radius: 24px;
+  background: #192d4b;
+  color: #f3f7ff;
+  font-size: 15px;
+  resize: vertical;
+}
+
+#chatScreen #messageEditPanel .message-edit-actions {
+  display: contents;
+}
+
+#chatScreen #messageEditPanel #cancelMessageEditBottom {
+  display: none !important;
+}
+
+#chatScreen #messageEditPanel #saveMessageEdit {
+  flex: 0 0 48px;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #20c879, #0c9d62);
+  color: #fff;
+  font-size: 27px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(12, 157, 98, .28);
+}
+
+#chatScreen #messageEditPanel #saveMessageEdit:disabled {
+  opacity: .6;
 }
