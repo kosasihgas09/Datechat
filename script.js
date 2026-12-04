@@ -140,6 +140,7 @@ let currentUser = null;
 let currentRoomId = null;
 
 let selectedMessage = null;
+let selectedMessages = [];
 
 function isViewOnceMessage(data) {
   return !!(data && data.viewOnce === true);
@@ -168,17 +169,24 @@ if (cancelForwardMessage) {
 
 if (forwardSelectedMessage) {
   forwardSelectedMessage.addEventListener("click", function() {
-    if (!selectedMessage || !currentUser ||
+    if (!selectedMessages.length || !currentUser ||
         !forwardMessagePanel || !forwardMessageTargets) return;
-    if (isViewOnceMessage(selectedMessage.data)) {
-      alert("Foto Lihat Sekali tidak dapat diteruskan.");
+
+    const daftarPesan = selectedMessages.slice();
+
+    if (daftarPesan.some(function(pesan) {
+      return isViewOnceMessage(pesan.data);
+    })) {
+      alert("Foto Lihat Sekali tidak dapat diteruskan. Keluarkan pesan tersebut dari pilihan terlebih dahulu.");
       return;
     }
 
     forwardMessageTargets.replaceChildren();
 
+    const roomAsalId = daftarPesan[0].roomId;
+
     const tujuan = roomsCache.filter(function(room) {
-      return room.id !== selectedMessage.roomId &&
+      return room.id !== roomAsalId &&
         Array.isArray(room.members) &&
         room.members.includes(currentUser.uid);
     });
@@ -199,16 +207,22 @@ if (forwardSelectedMessage) {
       tombol.textContent = nama;
 
       tombol.addEventListener("click", async function() {
-        if (!selectedMessage || !currentUser) return;
+        if (!selectedMessages.length || !currentUser) return;
 
-        if (isViewOnceMessage(selectedMessage.data)) {
+        const pesanUntukDikirim = selectedMessages.slice();
+
+        if (pesanUntukDikirim.some(function(pesan) {
+          return isViewOnceMessage(pesan.data);
+        })) {
           alert("Foto Lihat Sekali tidak dapat diteruskan.");
           return;
         }
-        const pesanAsal = selectedMessage;
+
         const uidPengirim = currentUser.uid;
         tombol.disabled = true;
-        tombol.textContent = "Mengirim...";
+        tombol.textContent = "Mengirim 0/" + pesanUntukDikirim.length + "...";
+
+        let jumlahTerkirim = 0;
 
         try {
           const bolehKirim = await bolehMengirimKeRoom(room.id, uidPengirim);
@@ -221,35 +235,56 @@ if (forwardSelectedMessage) {
             throw new Error("Sesi akun berubah. Silakan coba lagi.");
           }
 
-          const data = pesanAsal.data;
-          const pesanBaru = {
-            senderId: uidPengirim,
-            text: typeof data.text === "string" ? data.text : "",
-            createdAt: serverTimestamp(),
-            deliveredTo: [],
-            readBy: [],};
-
-          ["mediaUrl", "mediaType", "mediaName"].forEach(function(kunci) {
-            if (data[kunci] !== undefined) {
-              pesanBaru[kunci] = data[kunci];
+          for (let i = 0; i < pesanUntukDikirim.length; i++) {
+            if (!currentUser || currentUser.uid !== uidPengirim) {
+              throw new Error("Sesi akun berubah. Silakan coba lagi.");
             }
-          });
 
-          if (!pesanBaru.text && !pesanBaru.mediaUrl) {
-            throw new Error("Pesan ini tidak memiliki isi untuk diteruskan.");
+            const data = pesanUntukDikirim[i].data;
+            const pesanBaru = {
+              senderId: uidPengirim,
+              text: typeof data.text === "string" ? data.text : "",
+              createdAt: serverTimestamp(),
+              deliveredTo: [],
+              readBy: []
+            };
+
+            ["mediaUrl", "mediaType", "mediaName"].forEach(function(kunci) {
+              if (data[kunci] !== undefined) {
+                pesanBaru[kunci] = data[kunci];
+              }
+            });
+
+            if (!pesanBaru.text && !pesanBaru.mediaUrl) {
+              throw new Error("Pesan nomor " + (i + 1) + " tidak memiliki isi untuk diteruskan.");
+            }
+
+            await addDoc(
+              collection(db, "rooms", room.id, "messages"),
+              pesanBaru
+            );
+
+            jumlahTerkirim++;
+            tombol.textContent = "Mengirim " + jumlahTerkirim + "/" + pesanUntukDikirim.length + "...";
           }
-
-          await addDoc(
-            collection(db, "rooms", room.id, "messages"),
-            pesanBaru
-          );
 
           tutupPanelPenerusan();
           batalPilihPesanAksi();
-          alert("Pesan berhasil diteruskan ke " + nama + ".");
+          alert(jumlahTerkirim + " pesan berhasil diteruskan ke " + nama + ".");
         } catch (error) {
-          console.error("Gagal meneruskan pesan:", error);
-          alert("Pesan gagal diteruskan: " + error.message);
+          console.error("Gagal meneruskan beberapa pesan:", error);
+
+          if (jumlahTerkirim > 0) {
+            alert(
+              jumlahTerkirim + " dari " + pesanUntukDikirim.length +
+              " pesan berhasil diteruskan. Pengiriman berikutnya gagal: " +
+              error.message +
+              "\nJangan ulangi seluruh penerusan sebelum memeriksa chat tujuan."
+            );
+          } else {
+            alert("Pesan gagal diteruskan: " + error.message);
+          }
+
           tombol.disabled = false;
           tombol.textContent = nama;
         }
@@ -261,7 +296,6 @@ if (forwardSelectedMessage) {
     forwardMessagePanel.hidden = false;
   });
 }
-
 
 // DATECHAT FORWARD SEARCH BY USERNAME
 const forwardUsernameInput = document.getElementById("forwardUsernameInput");
@@ -378,13 +412,17 @@ if (forwardUsernameSearch && forwardUsernameInput && forwardUsernameResult) {
       forwardUsernameResult.appendChild(kartu);
 
       tombolKirim.addEventListener("click", async function() {
-        if (!selectedMessage || !currentUser) return;
+        if (!selectedMessages.length || !currentUser) return;
 
-        if (isViewOnceMessage(selectedMessage.data)) {
+        const daftarPesanForward = selectedMessages.slice();
+
+        if (daftarPesanForward.some(function(pesan) {
+          return isViewOnceMessage(pesan.data);
+        })) {
           alert("Foto Lihat Sekali tidak dapat diteruskan.");
           return;
         }
-        const pesanAsal = selectedMessage;
+
         const uidPengirim = currentUser.uid;
 
         tombolKirim.disabled = true;
@@ -425,11 +463,10 @@ if (forwardUsernameSearch && forwardUsernameInput && forwardUsernameResult) {
             const dataRuang = item.data();
             const anggota = dataRuang.members;
 
-            return dataRuang.type === "private"
-              && Array.isArray(anggota)
-              && anggota.length === 2
-              && anggota.includes(uidPengirim)
-              && anggota.includes(uidTeman);
+            return Array.isArray(anggota)
+        && anggota.length === 2
+        && anggota.includes(uidPengirim)
+        && anggota.includes(uidTeman);
           });
 
           let roomId;
@@ -476,29 +513,42 @@ if (forwardUsernameSearch && forwardUsernameInput && forwardUsernameResult) {
             throw new Error("Kamu tidak dapat mengirim ke percakapan ini.");
           }
 
-          const data = pesanAsal.data;
-          const pesanBaru = {
-            senderId: uidPengirim,
-            text: typeof data.text === "string" ? data.text : "",
-            createdAt: serverTimestamp(),
-            deliveredTo: [],
-            readBy: []
-          };
-          ["mediaUrl", "mediaType", "mediaName"].forEach(function(kunci) {
-            if (data[kunci] !== undefined) {
-              pesanBaru[kunci] = data[kunci];
+          tahapForward = "menyimpan pesan ke ruang tujuan";
+          let jumlahTerkirim = 0;
+
+          for (let i = 0; i < daftarPesanForward.length; i++) {
+            if (!currentUser || currentUser.uid !== uidPengirim) {
+              throw new Error("Sesi akun berubah. Silakan coba lagi.");
             }
-          });
 
-          if (!pesanBaru.text && !pesanBaru.mediaUrl) {
-            throw new Error("Pesan ini tidak memiliki isi untuk diteruskan.");
+            const data = daftarPesanForward[i].data;
+            const pesanBaru = {
+              senderId: uidPengirim,
+              text: typeof data.text === "string" ? data.text : "",
+              createdAt: serverTimestamp(),
+              deliveredTo: [],
+              readBy: []
+            };
+
+            ["mediaUrl", "mediaType", "mediaName"].forEach(function(kunci) {
+              if (data[kunci] !== undefined) {
+                pesanBaru[kunci] = data[kunci];
+              }
+            });
+
+            if (!pesanBaru.text && !pesanBaru.mediaUrl) {
+              throw new Error("Pesan nomor " + (i + 1) + " tidak memiliki isi.");
+            }
+
+            await addDoc(
+              collection(db, "rooms", roomId, "messages"),
+              pesanBaru
+            );
+
+            jumlahTerkirim++;
+            tombolKirim.textContent =
+              "Mengirim " + jumlahTerkirim + "/" + daftarPesanForward.length + "...";
           }
-
-                    tahapForward = "menyimpan pesan ke ruang tujuan";
-          await addDoc(
-            collection(db, "rooms", roomId, "messages"),
-            pesanBaru
-          );
 
           const index = roomsCache.findIndex(function(room) {
             return room.id === roomId;
@@ -515,7 +565,7 @@ if (forwardUsernameSearch && forwardUsernameInput && forwardUsernameResult) {
 
           tutupPanelPenerusan();
           batalPilihPesanAksi();
-          alert("Pesan berhasil diteruskan ke " +
+          alert(jumlahTerkirim + " pesan berhasil diteruskan ke " +
             (profil.displayName || "@" + username) + ".");
         } catch (error) {
           console.error("Gagal meneruskan pesan ke pengguna:", {
@@ -553,74 +603,99 @@ if (forwardUsernameSearch && forwardUsernameInput && forwardUsernameResult) {
   });
 }
 
-function batalPilihPesanAksi() {
-  if (selectedMessage && selectedMessage.bubble) {
-    selectedMessage.bubble.classList.remove("message-selected");
-  }
-
-  selectedMessage = null;
+function perbaruiToolbarPesanTerpilih() {
+  const jumlah = selectedMessages.length;
+  selectedMessage = jumlah ? selectedMessages[0] : null;
 
   if (messageActionToolbar) {
+    messageActionToolbar.hidden = jumlah === 0;
     messageActionToolbar.classList.remove("is-deleting");
-    messageActionToolbar.hidden = true;
   }
 
-  if (deleteMessageChoices) {
-    deleteMessageChoices.hidden = true;
-  }
+  if (deleteMessageChoices) deleteMessageChoices.hidden = true;
 
   if (selectedMessageLabel) {
-    selectedMessageLabel.textContent = "Pesan dipilih";
-  }
-}
-
-function pilihPesanAksi(roomId, messageId, data, bubble, milikSaya) {
-  batalPilihPesanAksi();
-
-  selectedMessage = {
-    roomId: roomId,
-    messageId: messageId,
-    data: data,
-    bubble: bubble,
-    milikSaya: milikSaya
-  };
-
-  bubble.classList.add("message-selected");
-
-  if (messageActionToolbar) {
-    messageActionToolbar.hidden = false;
-  }
-
-  if (selectedMessageLabel) {
-    selectedMessageLabel.textContent = "1 pesan dipilih";
+    selectedMessageLabel.textContent = jumlah
+      ? jumlah + " pesan dipilih"
+      : "Pesan dipilih";
   }
 
   if (editSelectedMessage) {
+    const satuPesan = jumlah === 1 ? selectedMessages[0] : null;
     editSelectedMessage.hidden = !(
-      milikSaya && data.text && !data.mediaUrl
+      satuPesan &&
+      satuPesan.milikSaya &&
+      satuPesan.data.text &&
+      !satuPesan.data.mediaUrl
     );
   }
 
   if (copySelectedMessage) {
-    copySelectedMessage.hidden = !data.text;
+    copySelectedMessage.hidden = !selectedMessages.some(function(pesan) {
+      return typeof pesan.data.text === "string" && pesan.data.text.length > 0;
+    });
   }
+
   if (forwardSelectedMessage) {
-    forwardSelectedMessage.hidden = isViewOnceMessage(data);
+    forwardSelectedMessage.hidden = jumlah === 0 ||
+      selectedMessages.some(function(pesan) {
+        return isViewOnceMessage(pesan.data);
+      });
+  }
+
+  if (deleteSelectedMessage) {
+    deleteSelectedMessage.hidden = jumlah !== 1;
   }
 }
 
+function batalPilihPesanAksi() {
+  selectedMessages.forEach(function(pesan) {
+    if (pesan.bubble) pesan.bubble.classList.remove("message-selected");
+  });
+
+  selectedMessages = [];
+  selectedMessage = null;
+  perbaruiToolbarPesanTerpilih();
+}
+
+function pilihPesanAksi(roomId, messageId, data, bubble, milikSaya) {
+  const index = selectedMessages.findIndex(function(pesan) {
+    return pesan.roomId === roomId && pesan.messageId === messageId;
+  });
+
+  if (index !== -1) {
+    if (selectedMessages[index].bubble) {
+      selectedMessages[index].bubble.classList.remove("message-selected");
+    }
+    selectedMessages.splice(index, 1);
+  } else {
+    selectedMessages.push({
+      roomId: roomId,
+      messageId: messageId,
+      data: data,
+      bubble: bubble,
+      milikSaya: milikSaya
+    });
+    bubble.classList.add("message-selected");
+  }
+
+  perbaruiToolbarPesanTerpilih();
+}
+
 if (cancelMessageSelection) {
-  cancelMessageSelection.addEventListener(
-    "click",
-    batalPilihPesanAksi
-  );
+  cancelMessageSelection.addEventListener("click", batalPilihPesanAksi);
 }
 
 if (copySelectedMessage) {
   copySelectedMessage.addEventListener("click", async function() {
-    if (!selectedMessage || !selectedMessage.data.text) return;
+    const teks = selectedMessages
+      .map(function(pesan) {
+        return typeof pesan.data.text === "string" ? pesan.data.text : "";
+      })
+      .filter(Boolean)
+      .join("\n");
 
-    const teks = selectedMessage.data.text;
+    if (!teks) return;
 
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -645,21 +720,14 @@ if (copySelectedMessage) {
 
 if (editSelectedMessage) {
   editSelectedMessage.addEventListener("click", async function() {
-    if (!selectedMessage || !selectedMessage.milikSaya) return;
+    if (selectedMessages.length !== 1) return;
 
-    const pesan = selectedMessage;
-    if (!pesan.data.text || pesan.data.mediaUrl) return;
+    const pesan = selectedMessages[0];
+    if (!pesan.milikSaya || !pesan.data.text || pesan.data.mediaUrl) return;
 
-    await editMessage(
-      pesan.roomId,
-      pesan.messageId,
-      pesan.data.text
-    );
+    await editMessage(pesan.roomId, pesan.messageId, pesan.data.text);
   });
 }
-
-
-
 
 // PILIHAN DAN KEBIJAKAN HAPUS PESAN
 const deleteMessageChoices = document.getElementById("deleteMessageChoices");
@@ -678,7 +746,7 @@ function usiaPesanDalamMilidetik(data) {
 
 if (deleteSelectedMessage) {
   deleteSelectedMessage.addEventListener("click", function() {
-    if (!selectedMessage) return;
+    if (selectedMessages.length !== 1 || !selectedMessage) return;
 
     if (messageActionToolbar) {
       messageActionToolbar.classList.add("is-deleting");
@@ -712,7 +780,7 @@ if (cancelDeleteChoices) {
 
 if (deleteForMe) {
   deleteForMe.addEventListener("click", async function() {
-    if (!selectedMessage) return;
+    if (selectedMessages.length !== 1 || !selectedMessage) return;
     const pesan = selectedMessage;
     if (deleteMessageChoices) deleteMessageChoices.hidden = true;
     await sembunyikanPesanUntukSaya(pesan.roomId, pesan.messageId, false);
@@ -722,7 +790,7 @@ if (deleteForMe) {
 
 if (deleteForEveryone) {
   deleteForEveryone.addEventListener("click", async function() {
-    if (!selectedMessage || !selectedMessage.milikSaya) return;
+    if (selectedMessages.length !== 1 || !selectedMessage || !selectedMessage.milikSaya) return;
     const pesan = selectedMessage;
     const usia = usiaPesanDalamMilidetik(pesan.data);
 
@@ -2817,6 +2885,18 @@ async function editMessage(roomId, messageId, teksLama) {
   const panel = document.getElementById("messageEditPanel");
   const textarea = document.getElementById("messageEditTextarea");
   const chatForm = document.getElementById("chatForm");
+  const chatScreen = document.getElementById("chatScreen");
+  const backHome = document.getElementById("backHome");
+  let editTitle = document.getElementById("messageEditHeaderTitle");
+
+  if (!editTitle && backHome) {
+    editTitle = document.createElement("strong");
+    editTitle.id = "messageEditHeaderTitle";
+    editTitle.textContent = "Edit pesan";
+    editTitle.hidden = true;
+    backHome.insertAdjacentElement("afterend", editTitle);
+  }
+
   const tombolSimpan = document.getElementById("saveMessageEdit");
   const tombolBatal = document.getElementById("cancelMessageEdit");
   const tombolBatalBawah = document.getElementById("cancelMessageEditBottom");
@@ -2836,13 +2916,19 @@ async function editMessage(roomId, messageId, teksLama) {
   textarea.value = teksLama || "";
   panel.hidden = false;
   chatForm.hidden = true;
+  if (chatScreen) chatScreen.classList.add("is-editing-message");
+  if (editTitle) editTitle.hidden = false;
+  tombolSimpan.textContent = "✓";
+  tombolSimpan.setAttribute("aria-label", "Simpan perubahan");
 
   function tutupEditor() {
     panel.hidden = true;
     chatForm.hidden = false;
+    if (chatScreen) chatScreen.classList.remove("is-editing-message");
+    if (editTitle) editTitle.hidden = true;
     textarea.value = "";
     tombolSimpan.disabled = false;
-    tombolSimpan.textContent = "Simpan perubahan";
+    tombolSimpan.textContent = "✓";
   }
 
   function batalEdit() {
@@ -2879,7 +2965,7 @@ async function editMessage(roomId, messageId, teksLama) {
     }
 
     tombolSimpan.disabled = true;
-    tombolSimpan.textContent = "Menyimpan...";
+    tombolSimpan.textContent = "…";
 
     try {
       await updateDoc(
@@ -2895,7 +2981,7 @@ async function editMessage(roomId, messageId, teksLama) {
       console.error("Gagal mengedit pesan:", error);
       alert("Pesan gagal diedit: " + error.message);
       tombolSimpan.disabled = false;
-      tombolSimpan.textContent = "Simpan perubahan";
+      tombolSimpan.textContent = "✓";
     }
   };
 
@@ -3816,45 +3902,37 @@ if (data.text && data.text.trim()) {
             ikonLihatSekali.className = "message-view-once-icon";
             ikonLihatSekali.textContent = "1";
 
-            const infoLihatSekali = document.createElement("span");
-            infoLihatSekali.className = "message-view-once-info";
-
-            const judulLihatSekali = document.createElement("strong");
-            judulLihatSekali.textContent = milikSaya
-              ? "Foto Lihat Sekali dikirim"
-              : "Foto Lihat Sekali";
-
-            const keteranganLihatSekali = document.createElement("small");
-            keteranganLihatSekali.textContent = milikSaya
-              ? "Penerima dapat membukanya satu kali"
-              : "Foto hanya dapat dibuka satu kali";
-
-            infoLihatSekali.appendChild(judulLihatSekali);
-            infoLihatSekali.appendChild(keteranganLihatSekali);
+            const labelLihatSekali = document.createElement("span");
+            labelLihatSekali.className = "message-view-once-label";
+            labelLihatSekali.textContent = "Foto";
 
             kartuLihatSekali.appendChild(ikonLihatSekali);
-            kartuLihatSekali.appendChild(infoLihatSekali);
+            kartuLihatSekali.appendChild(labelLihatSekali);
 
             if (!milikSaya) {
-              const tombolBuka = document.createElement("button");
-              tombolBuka.type = "button";
-              tombolBuka.className = "message-view-once-button";
-
               const keyLihatSekali = currentUser.uid + ":" + roomId + ":" + item.id;
               const sudahDibuka = viewOnceOpenedMessages.has(keyLihatSekali);
 
-              tombolBuka.textContent = sudahDibuka
-                ? "Sudah dibuka"
-                : "Buka Sekali";
-              tombolBuka.disabled = sudahDibuka;
+              kartuLihatSekali.classList.add("message-view-once-received");
+              kartuLihatSekali.title = sudahDibuka ? "Foto sudah dibuka" : "Ketuk untuk membuka foto";
 
-              tombolBuka.addEventListener("click", async function(event) {
-                event.stopPropagation();
-                event.preventDefault();
-                await bukaFotoLihatSekali(roomId, item.id, tombolBuka);
-              });
+              if (!sudahDibuka) {
+                kartuLihatSekali.setAttribute("role", "button");
+                kartuLihatSekali.tabIndex = 0;
 
-              kartuLihatSekali.appendChild(tombolBuka);
+                const buka = async function(event) {
+                  event.stopPropagation();
+                  event.preventDefault();
+                  await bukaFotoLihatSekali(roomId, item.id, kartuLihatSekali);
+                };
+
+                kartuLihatSekali.addEventListener("click", buka);
+                kartuLihatSekali.addEventListener("keydown", function(event) {
+                  if (event.key === "Enter" || event.key === " ") buka(event);
+                });
+              } else {
+                kartuLihatSekali.classList.add("message-view-once-opened");
+              }
             }
 
             isiPesan.appendChild(kartuLihatSekali);
@@ -3888,12 +3966,16 @@ if (data.text && data.text.trim()) {
 
         bubble.appendChild(isiPesan);
 
+        // WADAH JAM DAN STATUS PESAN
+        const messageMeta = document.createElement("div");
+        messageMeta.className = "message-meta";
+
         // JAM PESAN
         const waktuPesan = document.createElement("span");
         waktuPesan.className = "message-time";
         waktuPesan.textContent = (data.editedAt ? "Diedit · " : "") + formatTime(data.createdAt);
         if (waktuPesan.textContent) {
-          bubble.appendChild(waktuPesan);
+          messageMeta.appendChild(waktuPesan);
         }
 
         // Geser pesan ke kanan untuk membalas
@@ -3944,9 +4026,10 @@ if (data.text && data.text.trim()) {
             status.textContent = "✓";
           }
 
-          bubble.appendChild(status);
+          messageMeta.appendChild(status);
         }
 
+        bubble.appendChild(messageMeta);
         messages.appendChild(bubble);
       });
 
@@ -3977,6 +4060,8 @@ if (data.text && data.text.trim()) {
 // KIRIM PESAN
 chatForm.addEventListener("submit", async function(event) {
   event.preventDefault();
+
+  if (event.submitter !== chatForm.querySelector(".send-button")) return;
 
   const text = chatInput.value.trim();
 
@@ -4081,7 +4166,7 @@ document.getElementById("attachLink").addEventListener("click", function() {
   }
 
   chatInput.value = url.href;
-  chatForm.requestSubmit();
+  chatForm.requestSubmit(chatForm.querySelector(".send-button"));
 });
 
 // KOLOM PESAN OTOMATIS MEMANJANG
@@ -4090,13 +4175,19 @@ chatInput.addEventListener("input", function() {
   this.style.height = Math.min(this.scrollHeight, 120) + "px";
 });
 
-// ENTER UNTUK KIRIM, SHIFT + ENTER UNTUK BARIS BARU
+// ENTER UNTUK MEMBUAT BARIS BARU
 chatInput.addEventListener("keydown", function(event) {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    chatForm.requestSubmit();
-  }
+  if (event.key !== "Enter" || event.isComposing) return;
+
+  event.preventDefault();
+
+  const start = this.selectionStart;
+  const end = this.selectionEnd;
+
+  this.setRangeText("\n", start, end, "end");
+  this.dispatchEvent(new Event("input", { bubbles: true }));
 });
+
 
 // EMOJI DAN STICKER DATECHAT
 function tutupPicker() {
@@ -4112,29 +4203,104 @@ function bukaPicker(jenis) {
     return;
   }
 
-  pickerPanel.innerHTML = "";
   pickerPanel.hidden = false;
 
-  const daftar = jenis === "emoji" ? emojiList : stickerEmojis;
+  const kategori = [
+    { id: "emoji", label: "😊", nama: "Emoji" },
+    { id: "gif", label: "GIF", nama: "GIF" },
+    {
+      id: "sticker",
+      label: "▧",
+      icon: '<svg class="dc-sticker-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l5 5V18a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 3 18V6a2.5 2.5 0 0 1 2-2.5Z"/><path d="M14 3.5V9h5"/></svg>',
+      nama: "Stiker"
+    },
+    { id: "favorite", label: "★", nama: "Favorit" },
+    { id: "recent", label: "◷", nama: "Terbaru" }
+  ];
 
-  daftar.forEach(function(simbol) {
-    const tombol = document.createElement("button");
-    tombol.type = "button";
-    tombol.textContent = simbol;
-    tombol.setAttribute("aria-label", simbol);
+  let kategoriAktif = jenis === "emoji" ? "emoji" : "sticker";
 
-    tombol.addEventListener("click", async function() {
-      if (jenis === "emoji") {
-        chatInput.value += simbol;
-        chatInput.focus();
-        chatInput.dispatchEvent(new Event("input"));
-      } else {
-        await kirimSticker(simbol);
+  function tampilkanIsiPicker() {
+    pickerPanel.innerHTML = "";
+
+    const tabBar = document.createElement("div");
+    tabBar.className = "dc-picker-tabs";
+
+    kategori.forEach(function(item) {
+      const tombol = document.createElement("button");
+      tombol.type = "button";
+      tombol.className = "dc-picker-tab";
+      tombol.innerHTML = item.icon || item.label;
+      tombol.title = item.nama;
+      tombol.setAttribute("aria-label", item.nama);
+
+      if (item.id === kategoriAktif) {
+        tombol.classList.add("active");
       }
+
+      tombol.addEventListener("click", function() {
+        kategoriAktif = item.id;
+        tampilkanIsiPicker();
+      });
+
+      tabBar.appendChild(tombol);
     });
 
-    pickerPanel.appendChild(tombol);
-  });
+    pickerPanel.appendChild(tabBar);
+
+    const area = document.createElement("div");
+    area.className = "dc-picker-content";
+
+    if (kategoriAktif === "emoji" || kategoriAktif === "sticker") {
+      const daftar = kategoriAktif === "emoji"
+        ? emojiList
+        : stickerEmojis;
+
+      daftar.forEach(function(simbol) {
+        const tombol = document.createElement("button");
+        tombol.type = "button";
+        tombol.className = "dc-picker-item";
+        tombol.textContent = simbol;
+        tombol.setAttribute("aria-label", simbol.trim());
+
+        tombol.addEventListener("click", async function() {
+          if (kategoriAktif === "emoji") {
+            chatInput.value += simbol;
+            chatInput.focus();
+            chatInput.dispatchEvent(new Event("input"));
+          } else {
+            await kirimSticker(simbol);
+          }
+        });
+
+        area.appendChild(tombol);
+      });
+    } else {
+      const pesan = document.createElement("div");
+      pesan.className = "dc-picker-empty";
+
+      const judul = document.createElement("strong");
+      const keterangan = document.createElement("span");
+
+      const informasi = {
+        gif: ["GIF", "Koleksi GIF akan ditambahkan pada tahap berikutnya."],
+        favorite: ["Stiker Favorit", "Stiker favorit kamu akan muncul di sini."],
+        recent: ["Stiker Terbaru", "Stiker yang terakhir digunakan akan muncul di sini."]
+      };
+
+      const isi = informasi[kategoriAktif];
+      judul.textContent = isi[0];
+      keterangan.textContent = isi[1];
+
+      pesan.appendChild(judul);
+      pesan.appendChild(keterangan);
+      area.appendChild(pesan);
+    }
+
+    pickerPanel.appendChild(area);
+  }
+
+  tampilkanIsiPicker();
 }
 
 async function kirimSticker(simbol) {
@@ -4244,7 +4410,15 @@ function kembaliKeDaftarChat() {
 }
 
 document.getElementById("backHome")
-  .addEventListener("click", function() {
+  .addEventListener("click", function(event) {
+    const panelEdit = document.getElementById("messageEditPanel");
+    if (panelEdit && !panelEdit.hidden) {
+      event.preventDefault();
+      const batalEdit = document.getElementById("cancelMessageEdit");
+      if (batalEdit) batalEdit.click();
+      return;
+    }
+
     if (history.state && history.state.dateChatRoom) {
       history.back();
     } else {
