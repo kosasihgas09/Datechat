@@ -3,9 +3,7 @@ const ALLOWED_ORIGINS = [
   "http://127.0.0.1:8080",
   "http://localhost:8080",
   "http://127.0.0.1:8092",
-  "http://localhost:8092",
-    "http://127.0.0.1:8081",
-    "http://localhost:8081"
+  "http://localhost:8092"
 ];
 
 const IMAGEKIT_UPLOAD_URL =

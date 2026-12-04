@@ -1339,7 +1339,7 @@ button {
 
 /* =================================
    DATECHAT UI REFRESH
-
+================================= */
 /* HEADER BERANDA */
 .home-header {
   position: relative;
@@ -1982,7 +1982,7 @@ button {
 
 /* =====================================
    DATECHAT PREMIUM - NAVIGASI BAWAH
-
+===================================== */
 .home-screen {
   box-sizing: border-box;
   padding-bottom: 88px;
@@ -2046,7 +2046,7 @@ button {
 
 /* =====================================
    PANEL TEMAN
-
+===================================== */
 #friendsPanel {
   padding: 12px;
   min-height: 300px;
@@ -2274,7 +2274,7 @@ button {
 /* =========================================
    DATECHAT PREMIUM REDESIGN
    KHUSUS BERANDA DAN RUANG CHAT
-
+========================================= */
 :root {
   --dc-bg: #080f1e;
   --dc-panel: #101b32;
