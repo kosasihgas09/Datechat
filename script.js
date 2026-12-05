@@ -814,6 +814,23 @@ if (deleteForEveryone) {
 }
 
 // LISTENER STATUS ONLINE
+let stopPartnerTyping = null;
+let typingTimer = null;
+let typingHeartbeatTimer = null;
+let ownTypingRoomId = null;
+let partnerSedangMengetik = false;
+let partnerTypingTimer = null;
+
+
+function bersihkanTypingDateChat() {
+  stopOwnTypingStatus();
+  if (stopPartnerTyping) stopPartnerTyping();
+  stopPartnerTyping = null;
+  if (partnerTypingTimer) clearTimeout(partnerTypingTimer);
+  partnerTypingTimer = null;
+  partnerSedangMengetik = false;
+}
+
 let stopOwnPresenceConnection = null;
 let stopPartnerPresence = null;
 let currentFilter = "all";
@@ -1137,6 +1154,50 @@ function formatTime(timestamp) {
     hour: "2-digit",
     minute: "2-digit"
   });
+}
+
+// FORMAT TERAKHIR DILIHAT DARI REALTIME DATABASE
+function formatLastSeen(timestamp) {
+  if (!timestamp || typeof timestamp !== "number") return "";
+
+  const tanggal = new Date(timestamp);
+  if (isNaN(tanggal.getTime())) return "";
+
+  const sekarang = new Date();
+  const hariIni = new Date(
+    sekarang.getFullYear(),
+    sekarang.getMonth(),
+    sekarang.getDate()
+  );
+
+  const tanggalStatus = new Date(
+    tanggal.getFullYear(),
+    tanggal.getMonth(),
+    tanggal.getDate()
+  );
+
+  const kemarin = new Date(hariIni);
+  kemarin.setDate(kemarin.getDate() - 1);
+
+  const jam = tanggal.toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  if (tanggalStatus.getTime() === hariIni.getTime()) {
+    return "Terakhir dilihat hari ini pukul " + jam;
+  }
+
+  if (tanggalStatus.getTime() === kemarin.getTime()) {
+    return "Terakhir dilihat kemarin pukul " + jam;
+  }
+
+  return "Terakhir dilihat " +
+    tanggal.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    }) + " pukul " + jam;
 }
 
 function formatConversationTime(timestamp) {
@@ -1870,6 +1931,7 @@ saveProfileButton.addEventListener("click", async function() {
 
 // STATUS LOGIN
 onAuthStateChanged(auth, async function(user) {
+  bersihkanTypingDateChat();
   currentUser = user;
 
   // TAHAN NAVIGASI OTOMATIS SELAMA PROSES PENDAFTARAN
@@ -3524,6 +3586,7 @@ async function sembunyikanPesanUntukSaya(roomId, messageId, perluKonfirmasi = tr
 
 // BUKA RUANG CHAT
 function openRoom(roomId) {
+  bersihkanTypingDateChat();
   partnerProfilePanel.hidden = true;
   if (stopMessages) stopMessages();
   if (stopHiddenMessages) stopHiddenMessages();
@@ -3587,19 +3650,114 @@ function openRoom(roomId) {
 
   if (partnerUid) {
     if (partnerOnlineStatus) {
-      stopPartnerPresence = onValue(
+      let statusOnlineTeman = null;
+      let lastSeenTeman = null;
+      let lastSeenLoaded = false;
+
+      function tampilkanStatusPresenceTeman() {
+        if (currentRoomId !== roomId) return;
+
+        if (partnerSedangMengetik) {
+          partnerOnlineStatus.hidden = false;
+          partnerOnlineStatus.style.color = "#a7b8ff";
+          partnerOnlineStatus.innerHTML =
+            'Sedang mengetik<span class="typing-dots">...</span>';
+          return;
+        }
+        if (statusOnlineTeman === true) {
+          partnerOnlineStatus.hidden = false;
+          partnerOnlineStatus.style.color = "#55df9a";
+          partnerOnlineStatus.innerHTML =
+            '<span class="partner-online-dot"></span>Online';
+          return;
+        }
+
+        if (
+          lastSeenLoaded &&
+          typeof lastSeenTeman === "number" &&
+          lastSeenTeman > 0
+        ) {
+          partnerOnlineStatus.hidden = false;
+          partnerOnlineStatus.style.color = "#aab6d3";
+          partnerOnlineStatus.textContent =
+            formatLastSeen(lastSeenTeman);
+          return;
+        }
+
+        partnerOnlineStatus.hidden = true;
+      }
+
+      stopPartnerTyping = onSnapshot(
+        doc(db, "rooms", roomId, "typing", partnerUid),
+        function(snapshot) {
+          if (currentRoomId !== roomId) return;
+            const dataTyping = snapshot.exists() ? snapshot.data() : null;
+            const waktuTyping = dataTyping && dataTyping.updatedAt;
+            const waktuTypingMs = waktuTyping && typeof waktuTyping.toMillis === "function" ? waktuTyping.toMillis() : 0;
+            const umurTyping = waktuTypingMs ? Date.now() - waktuTypingMs : 999999;
+
+            if (partnerTypingTimer) clearTimeout(partnerTypingTimer);
+            partnerTypingTimer = null;
+
+            partnerSedangMengetik = !!(dataTyping && dataTyping.typing === true && waktuTypingMs && umurTyping < 8000);
+
+            if (partnerSedangMengetik) {
+              partnerTypingTimer = setTimeout(function() {
+                if (currentRoomId !== roomId) return;
+                partnerSedangMengetik = false;
+                partnerTypingTimer = null;
+                tampilkanStatusPresenceTeman();
+              }, 8000 - umurTyping);
+            }
+
+            tampilkanStatusPresenceTeman();
+        },
+        function(error) {
+          if (currentRoomId !== roomId) return;
+          console.warn("Gagal membaca status mengetik teman:", error);
+          partnerSedangMengetik = false;
+          tampilkanStatusPresenceTeman();
+        }
+      );
+      const stopOnlineListener = onValue(
         ref(rtdb, "presence/" + partnerUid + "/online"),
         function(snapshot) {
           if (currentRoomId !== roomId) return;
-          partnerOnlineStatus.hidden = snapshot.val() !== true;
+          statusOnlineTeman = snapshot.val() === true;
+          tampilkanStatusPresenceTeman();
         },
         function(error) {
+          if (currentRoomId !== roomId) return;
           console.warn("Status online teman tidak dapat dibaca:", error);
-          partnerOnlineStatus.hidden = true;
+          statusOnlineTeman = null;
+          tampilkanStatusPresenceTeman();
         }
       );
-    }
 
+      const stopLastSeenListener = onValue(
+        ref(rtdb, "presence/" + partnerUid + "/lastSeen"),
+        function(snapshot) {
+          if (currentRoomId !== roomId) return;
+          lastSeenLoaded = true;
+          const nilai = snapshot.val();
+          lastSeenTeman =
+            typeof nilai === "number" ? nilai : null;
+          tampilkanStatusPresenceTeman();
+        },
+        function(error) {
+          if (currentRoomId !== roomId) return;
+          console.warn("Terakhir dilihat teman tidak dapat dibaca:", error);
+          lastSeenLoaded = true;
+          lastSeenTeman = null;
+          tampilkanStatusPresenceTeman();
+        }
+      );
+
+      stopPartnerPresence = function() {
+        stopOnlineListener();
+        stopLastSeenListener();
+      };
+    }
     stopPartnerProfile = onSnapshot(
       doc(db, "publicProfiles", partnerUid),
       function(snapshot) {
@@ -4389,6 +4547,7 @@ chatInput.addEventListener("input", function() {
 
 // KEMBALI KE DAFTAR CHAT
 function kembaliKeDaftarChat() {
+  bersihkanTypingDateChat();
   partnerProfilePanel.hidden = true;
 
   if (stopMessages) stopMessages();
@@ -4435,6 +4594,7 @@ window.addEventListener("popstate", function() {
 // KELUAR
 async function logout() {
   try {
+    bersihkanTypingDateChat();
     partnerProfilePanel.hidden = true;
     if (stopMessages) stopMessages();
     if (stopHiddenMessages) stopHiddenMessages();
@@ -6275,3 +6435,95 @@ if (lastSeenVisibilitySelect) {
 })();
 
 })();
+
+// TYPING INDICATOR DATECHAT
+async function setOwnTypingStatus(roomId, isTyping) {
+  if (!currentUser || !roomId) return;
+
+  const typingRef = doc(
+    db,
+    "rooms",
+    roomId,
+    "typing",
+    currentUser.uid
+  );
+
+  try {
+    if (isTyping) {
+      await setDoc(typingRef, {
+        typing: true,
+        updatedAt: serverTimestamp()
+      });
+    } else {
+      await deleteDoc(typingRef);
+    }
+  } catch (error) {
+    console.warn("Gagal memperbarui status mengetik:", error);
+  }
+}
+
+function jadwalkanTypingHeartbeat(roomId) {
+  if (typingHeartbeatTimer) return;
+
+  typingHeartbeatTimer = setTimeout(async function() {
+    typingHeartbeatTimer = null;
+
+    if (!currentUser || currentRoomId !== roomId ||
+        ownTypingRoomId !== roomId || !chatInput.value.trim()) {
+      stopOwnTypingStatus();
+      return;
+    }
+
+    await setOwnTypingStatus(roomId, true);
+    jadwalkanTypingHeartbeat(roomId);
+
+    if (ownTypingRoomId === roomId) {
+      jadwalkanTypingHeartbeat(roomId);
+    }
+  }, 3000);
+}
+
+function stopOwnTypingStatus() {
+  if (typingHeartbeatTimer) {
+    clearTimeout(typingHeartbeatTimer);
+    typingHeartbeatTimer = null;
+  }
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+  }
+
+  const roomId = ownTypingRoomId;
+  ownTypingRoomId = null;
+
+  if (roomId) {
+    setOwnTypingStatus(roomId, false);
+  }
+}
+
+// DETEKSI SAAT PENGGUNA MENGETIK
+chatInput.addEventListener("input", function() {
+  if (!currentUser || !currentRoomId) return;
+
+  const roomId = currentRoomId;
+
+  if (!chatInput.value.trim()) {
+    stopOwnTypingStatus();
+    return;
+  }
+
+  if (ownTypingRoomId !== roomId) {
+    stopOwnTypingStatus();
+    ownTypingRoomId = roomId;
+    setOwnTypingStatus(roomId, true);
+    jadwalkanTypingHeartbeat(roomId);
+  }
+
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+  }
+
+  typingTimer = setTimeout(function() {
+    stopOwnTypingStatus();
+  }, 2000);
+});
