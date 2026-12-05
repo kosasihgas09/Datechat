@@ -26,43 +26,63 @@
   </main>
 
   <!-- LOGIN -->
-  <main class="login-container" id="loginScreen" hidden>
-    <div class="logo">💬</div>
-    <h1>DateChat</h1>
-    <p>Private messaging for everyone.</p>
+<main class="login-container" id="loginScreen" hidden>
+  <div class="login-hero">
+    <div class="login-brand">
+      <div class="logo">💬</div>
+      <h1>DateChat</h1>
+      <p>Chat. Connect. Closer.</p>
+    </div>
+  </div>
+
+  <div class="login-card">
+    <div class="login-tabs">
+      <button type="button" class="login-tab active" id="loginTab">Masuk</button>
+      <button type="button" class="login-tab" id="registerButton">Daftar</button>
+    </div>
+
+    <h2>Selamat datang kembali!</h2>
+    <p class="login-subtitle">Masuk untuk melanjutkan percakapanmu.</p>
 
     <form id="loginForm">
-      <input id="usernameLogin" type="text"
-        placeholder="Username" autocomplete="username" required>
+      <label class="login-field-label" for="usernameLogin">Username</label>
+      <input id="usernameLogin" type="text" placeholder="Masukkan username"
+        autocomplete="username" required>
 
-      <input id="email" type="email"
-        placeholder="Alamat email" autocomplete="email" hidden>
-
-      <input id="password" type="password"
-        placeholder="Password" minlength="6"
-        autocomplete="current-password" required>
-
-      <button type="submit" id="loginSubmitButton">MASUK</button>
+      <input id="email" type="email" placeholder="Alamat email"
+        autocomplete="email" hidden>
 
       <button type="button" id="switchLoginMode" class="login-text-button">
         Masuk dengan Email
       </button>
 
-      <button type="button" id="forgotPasswordButton" class="login-text-button">
-        Lupa Password?
-      </button>
+      <label class="login-field-label" for="password">Password</label>
+      <div class="login-password-wrap">
+        <input id="password" type="password" placeholder="Masukkan password"
+          minlength="6" autocomplete="current-password" required>
+        <button type="button" id="togglePasswordVisibility"
+          class="password-visibility-button" aria-label="Tampilkan password"
+          aria-pressed="false">👁</button>
+      </div>
 
-      <button type="button" id="registerButton">
-        Buat Akun Baru
-      </button>
+      <div class="login-options">
+        <label class="remember-me">
+          <input type="checkbox" id="rememberMe">
+          <span>Ingat saya</span>
+        </label>
+        <button type="button" id="forgotPasswordButton"
+          class="login-text-button">Lupa password?</button>
+      </div>
 
+      <button type="submit" id="loginSubmitButton">Masuk ke DateChat</button>
       <p id="message" role="status" aria-live="polite"></p>
     </form>
 
-    <small>PRIVATE • SECURE • CONNECTED</small>
-  </main>
+    <div class="login-security">🔒 Pesan pribadi. Aman. Terhubung.</div>
+  </div>
+</main>
 
-  <!-- HALAMAN LUPA PASSWORD -->
+<!-- HALAMAN LUPA PASSWORD -->
   <main class="login-container" id="forgotPasswordScreen" hidden>
     <div class="logo">🔐</div>
     <h1>Lupa Password?</h1>
@@ -134,18 +154,23 @@
   <main class="home-screen" id="homeScreen" hidden>
 
     <header class="home-header">
-      <div>
+      <div class="home-brand">
         <h1>DateChat<span>.</span></h1>
-        <p>Pesan pribadi kamu</p>
+        <p>Chat. Connect. Closer.</p>
       </div>
 
       <div class="header-actions">
-        <button type="button" id="openProfile"
-          class="icon-button" aria-label="Profil saya">👤</button>
+        <button type="button" id="focusHomeSearch"
+          class="icon-button" aria-label="Cari percakapan">🔍</button>
         <button type="button" id="openPrivateChat"
           class="icon-button" aria-label="Chat baru">＋</button>
+        <button type="button" id="openHomeNotifications"
+          class="icon-button" aria-label="Notifikasi">🔔</button>
+        <button type="button" id="openProfile"
+          class="icon-button" aria-label="Profil saya">👤</button>
         <button type="button" id="homeMenuToggle"
           class="icon-button" aria-label="Menu lainnya" aria-expanded="false">⋮</button>
+
         <div id="homeMenuPanel" class="home-menu-panel" hidden>
           <button type="button" id="logoutHome">Keluar dari akun</button>
         </div>

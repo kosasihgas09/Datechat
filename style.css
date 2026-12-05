@@ -5761,3 +5761,326 @@ button {
     border-radius: 7px;
   }
 }
+
+/* =================================
+   DATECHAT LOGIN REDESIGN
+================================= */
+
+#loginScreen.login-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(92%, 430px);
+  max-width: 430px;
+  min-height: 0;
+  margin: 4vh auto;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  background: #101b32;
+  border: 1px solid rgba(98,162,255,.22);
+  border-radius: 25px;
+  box-shadow: 0 22px 65px rgba(0,0,0,.4);
+}
+
+#loginScreen .login-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 185px;
+  padding: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 78% 28%, #f3e9d0 0 28px, transparent 30px),
+    radial-gradient(ellipse at 80% 110%, #142b50 0 35%, transparent 36%),
+    linear-gradient(145deg, #102b55, #17234c 48%, #080f1e);
+}
+
+#loginScreen .login-brand {
+  position: relative;
+  z-index: 1;
+}
+
+#loginScreen .login-brand .logo {
+  margin: 0 0 5px;
+  font-size: 30px;
+}
+
+#loginScreen .login-brand h1 {
+  margin: 0;
+  color: #fff;
+  font-size: 29px;
+  font-weight: 800;
+}
+
+#loginScreen .login-brand p {
+  margin: 5px 0 0;
+  color: #c4d9ff;
+  font-size: 13px;
+}
+
+#loginScreen .login-card {
+  padding: 22px;
+}
+
+#loginScreen .login-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 5px;
+  margin-bottom: 23px;
+  border-radius: 13px;
+  background: #192744;
+}
+
+#loginScreen .login-tab {
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #91a4c2;
+  font-weight: 700;
+}
+
+#loginScreen .login-tab.active {
+  background: linear-gradient(135deg, #2674e8, #3988ff);
+  color: white;
+  box-shadow: 0 4px 14px rgba(57,136,255,.25);
+}
+
+#loginScreen .login-card h2 {
+  margin: 0 0 7px;
+  color: #edf4ff;
+  font-size: 21px;
+}
+
+#loginScreen .login-subtitle {
+  margin: 0 0 20px;
+  color: #91a4c2;
+  font-size: 13px;
+}
+
+#loginScreen .login-field-label {
+  display: block;
+  margin: 15px 0 8px;
+  color: #dce8ff;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+#loginScreen #loginForm input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid #293b5d;
+  border-radius: 12px;
+  outline: none;
+  background: #192744;
+  color: #fff;
+  font-size: 14px;
+}
+
+#loginScreen #loginForm input:focus {
+  border-color: #3988ff;
+  box-shadow: 0 0 0 3px rgba(57,136,255,.13);
+}
+
+#loginScreen .login-password-wrap {
+  position: relative;
+}
+
+#loginScreen .login-password-wrap input {
+  padding-right: 52px !important;
+}
+
+#loginScreen .password-visibility-button {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #a9c5f5;
+  font-size: 19px;
+}
+
+#loginScreen .login-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+#loginScreen .remember-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #bdcce4;
+  font-size: 12px;
+}
+
+#loginScreen .remember-me input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #3988ff;
+}
+
+#loginScreen .login-text-button {
+  width: auto;
+  margin: 0;
+  padding: 5px 0;
+  background: transparent;
+  color: #62a2ff;
+  font-size: 12px;
+}
+
+#loginScreen #switchLoginMode {
+  display: block;
+  margin-top: 8px;
+}
+
+#loginScreen #loginSubmitButton {
+  min-height: 49px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #2468df, #3988ff);
+  color: white;
+  font-size: 14px;
+  font-weight: 750;
+  box-shadow: 0 7px 20px rgba(57,136,255,.24);
+}
+
+#loginScreen #message {
+  color: #ffb6b6;
+  font-size: 12px;
+}
+
+#loginScreen .login-security {
+  margin-top: 18px;
+  color: #8298b8;
+  text-align: center;
+  font-size: 11px;
+}
+
+@media (max-width: 480px) {
+  #loginScreen.login-container {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+    margin: 0 auto;
+    border: 0;
+    border-radius: 0;
+  }
+
+  #loginScreen .login-hero {
+    min-height: 190px;
+  }
+
+  #loginScreen .login-card {
+    padding: 22px 21px calc(25px + env(safe-area-inset-bottom));
+  }
+}
+
+/* LOGIN HERO - ILUSTRASI DATECHAT */
+#loginScreen .login-hero {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(8, 15, 30, 0.04) 0%,
+      rgba(8, 15, 30, 0.08) 55%,
+      rgba(16, 27, 50, 0.88) 100%
+    ),
+    url("datechat-login-hero.png") center 48% / cover no-repeat;
+  min-height: 220px;
+}
+
+/* DATECHAT HOME HEADER PREMIUM */
+#homeScreen .home-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 16px 22px;
+  overflow: visible;
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(57,136,255,.25), transparent 48%),
+    linear-gradient(135deg, #142b4e 0%, #101b32 58%, #0b1428 100%);
+  border-bottom: 1px solid rgba(90,155,255,.2);
+  box-shadow: 0 10px 30px rgba(0,0,0,.24);
+}
+
+#homeScreen .home-brand {
+  min-width: 0;
+}
+
+#homeScreen .home-brand h1 {
+  font-size: 27px;
+  font-weight: 850;
+  letter-spacing: -.9px;
+  line-height: 1.15;
+}
+
+#homeScreen .home-brand p {
+  margin-top: 6px;
+  color: #9eb8dc;
+  font-size: 11px;
+  letter-spacing: 1.1px;
+  font-weight: 650;
+}
+
+#homeScreen .header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+#homeScreen .header-actions .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 37px;
+  height: 37px;
+  padding: 0;
+  border: 1px solid rgba(120,175,255,.2);
+  border-radius: 13px;
+  background: rgba(75,137,220,.12);
+  color: #c4dcff;
+  font-size: 17px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  backdrop-filter: blur(12px);
+}
+
+#homeScreen .header-actions .icon-button:active {
+  transform: scale(.92);
+  background: rgba(57,136,255,.3);
+  border-color: rgba(100,170,255,.55);
+}
+
+@media (max-width: 390px) {
+  #homeScreen .home-header {
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 7px;
+  }
+
+  #homeScreen .header-actions {
+    gap: 5px;
+  }
+
+  #homeScreen .header-actions .icon-button {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    font-size: 15px;
+  }
+}

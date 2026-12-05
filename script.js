@@ -133,6 +133,9 @@ const email = document.getElementById("email");
 const password = document.getElementById("password");
 const usernameLoginInput = document.getElementById("usernameLogin");
 const switchLoginModeButton = document.getElementById("switchLoginMode");
+const togglePasswordVisibility = document.getElementById("togglePasswordVisibility");
+const loginTab = document.getElementById("loginTab");
+
 
 let loginMode = "username";
 const searchInput = document.getElementById("searchConversation");
@@ -1249,6 +1252,24 @@ function formatConversationTime(timestamp) {
 
   return hari + "." + bulan + "." + tahun;
 }
+
+// TOMBOL LIHAT / SEMBUNYIKAN PASSWORD
+togglePasswordVisibility.addEventListener("click", function() {
+  const sedangTampil = password.type === "text";
+  password.type = sedangTampil ? "password" : "text";
+  togglePasswordVisibility.textContent = sedangTampil ? "👁" : "🙈";
+  togglePasswordVisibility.setAttribute(
+    "aria-label",
+    sedangTampil ? "Tampilkan password" : "Sembunyikan password"
+  );
+  togglePasswordVisibility.setAttribute("aria-pressed", String(!sedangTampil));
+});
+
+// TAB MASUK
+loginTab.addEventListener("click", function() {
+  showScreen("login");
+  loginTab.classList.add("active");
+});
 
 // MODE LOGIN USERNAME / EMAIL
 function setLoginMode(mode) {
@@ -3567,6 +3588,15 @@ document.getElementById("navChats").addEventListener("click", function() {
 
 document.getElementById("navFriends").addEventListener("click", function() {
   bukaBagianBeranda("friends");
+});
+
+document.getElementById("focusHomeSearch").addEventListener("click", function() {
+    bukaBagianBeranda("chats");
+    searchInput.focus();
+});
+
+document.getElementById("openHomeNotifications").addEventListener("click", function() {
+    bukaBagianBeranda("notifications");
 });
 
 document.getElementById("navNotifications").addEventListener("click", function() {
