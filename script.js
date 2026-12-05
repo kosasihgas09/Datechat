@@ -11,6 +11,7 @@ import {
   where,
   orderBy,
   limit,
+  startAfter,
   onSnapshot,
   addDoc,
   deleteDoc,
@@ -851,6 +852,16 @@ let latestUnsubs = new Map();
 let deliveryUnsubs = new Map();
 let unreadCounts = new Map();
 
+// MEDIA MANAGER SETTINGS
+let settingsMediaItems = [];
+let settingsMediaHiddenIds = new Set();
+let settingsMediaCursors = new Map();
+let settingsMediaExhaustedRooms = new Set();
+let settingsMediaFilter = "all";
+let settingsMediaLoading = false;
+let settingsMediaLoaded = false;
+
+
 // MEMERIKSA STATUS PERTEMANAN SEBELUM MENGIRIM PESAN
 async function bolehMengirimKeRoom(roomId, uidSaya) {
   const roomSnap = await getDoc(doc(db, "rooms", roomId));
@@ -1667,7 +1678,10 @@ homeMenuToggle.addEventListener("click", function() {
   homeMenuToggle.setAttribute("aria-expanded", String(!homeMenuPanel.hidden));
 });
 
+let profileReturnToSettings = false;
+
 openProfileButton.addEventListener("click", function() {
+  profileReturnToSettings = false;
   homeMenuPanel.hidden = true;
   homeMenuToggle.setAttribute("aria-expanded", "false");
   profilePanel.hidden = false;
@@ -1679,6 +1693,12 @@ closeSettingsButton.addEventListener("click", function() {
 
 closeProfileButton.addEventListener("click", function() {
   profilePanel.hidden = true;
+
+  if (profileReturnToSettings) {
+    profileReturnToSettings = false;
+    tampilkanSettingsHome();
+    bukaBagianBeranda("settings");
+  }
 });
 
 // PILIH FOTO PROFIL
@@ -3255,6 +3275,292 @@ function bukaBagianBeranda(bagian) {
   });
 }
 
+
+// MEDIA MANAGER: FORMAT UKURAN FILE
+function formatUkuranMedia(bytes) {
+  const ukuran = Number(bytes) || 0;
+  if (ukuran < 1024 * 1024) {
+    return Math.max(1, Math.round(ukuran / 1024)) + " KB";
+  }
+  return (ukuran / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+// MEDIA MANAGER: RENDER GALERI
+function renderSettingsMedia() {
+  const grid = document.getElementById("settingsMediaGrid");
+  const status = document.getElementById("settingsMediaStatus");
+  const total = document.getElementById("settingsMediaTotal");
+  const summary = document.getElementById("settingsMediaSummary");
+  const loadMore = document.getElementById("settingsMediaLoadMore");
+
+  if (!grid || !status || !total || !summary || !loadMore) return;
+
+  const semuaMedia = settingsMediaItems.slice().sort(function(a, b) {
+    return b.createdAtMs - a.createdAtMs;
+  });
+
+  const ukuranTotal = semuaMedia.reduce(function(jumlah, item) {
+    return jumlah + (Number(item.mediaSize) || 0);
+  }, 0);
+
+  const daftar = settingsMediaFilter === "all"
+    ? semuaMedia
+    : semuaMedia.filter(function(item) {
+        return item.mediaType === settingsMediaFilter;
+      });
+
+  total.textContent = formatUkuranMedia(ukuranTotal);
+  summary.textContent = semuaMedia.length + " media berhasil dimuat. Ukuran berdasarkan data file yang tercatat.";
+
+  grid.replaceChildren();
+
+  daftar.forEach(function(item) {
+    const kartu = document.createElement("button");
+    kartu.type = "button";
+    kartu.className = "settings-media-item";
+    kartu.setAttribute("aria-label", item.mediaType === "video" ? "Buka video" : "Buka foto");
+
+    if (item.mediaType === "video") {
+      const video = document.createElement("video");
+      video.src = item.mediaUrl;
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      kartu.appendChild(video);
+
+      const tanda = document.createElement("span");
+      tanda.className = "settings-media-video-mark";
+      tanda.textContent = "▶ Video";
+      kartu.appendChild(tanda);
+    } else {
+      const gambar = document.createElement("img");
+      gambar.src = item.mediaUrl;
+      gambar.alt = item.mediaName || "Foto percakapan";
+      gambar.loading = "lazy";
+      kartu.appendChild(gambar);
+    }
+
+    kartu.addEventListener("click", function() {
+      window.open(item.mediaUrl, "_blank", "noopener,noreferrer");
+    });
+
+    grid.appendChild(kartu);
+  });
+
+  if (settingsMediaLoading) {
+    status.textContent = "Sedang memuat media...";
+  } else if (daftar.length === 0 && semuaMedia.length === 0) {
+    status.textContent = "Belum ada media yang dapat ditampilkan.";
+  } else if (daftar.length === 0) {
+    status.textContent = "Tidak ada media untuk filter ini.";
+  } else {
+    status.textContent = daftar.length + " media ditampilkan.";
+  }
+
+  const masihAda = roomsCache.some(function(room) {
+    return !settingsMediaExhaustedRooms.has(room.id);
+  });
+
+  loadMore.hidden = !masihAda;
+  loadMore.disabled = settingsMediaLoading;
+}
+
+// MEDIA MANAGER: MEMUAT SATU TAHAP
+async function muatTahapSettingsMedia() {
+  if (!currentUser || settingsMediaLoading) return;
+
+  settingsMediaLoading = true;
+  renderSettingsMedia();
+
+  const batasHalaman = 30;
+  let gagalMemuat = false;
+
+  try {
+    // Ambil daftar pesan yang disembunyikan khusus akun ini.
+    if (!settingsMediaLoaded) {
+      const hiddenSnapshot = await getDocs(
+        collection(db, "users", currentUser.uid, "hiddenMessages")
+      );
+
+      settingsMediaHiddenIds = new Set(
+        hiddenSnapshot.docs.map(function(item) {
+          return item.data().messageId;
+        }).filter(Boolean)
+      );
+    }
+
+    // Baca pesan setiap room secara bertahap.
+    for (const room of roomsCache) {
+      if (settingsMediaExhaustedRooms.has(room.id)) continue;
+
+      try {
+        const pesanRef = collection(db, "rooms", room.id, "messages");
+        const batasCursor = settingsMediaCursors.get(room.id);
+
+        const batasQuery = [
+          orderBy("createdAt", "desc"),
+          limit(batasHalaman)
+        ];
+
+        if (batasCursor) {
+          batasQuery.push(startAfter(batasCursor));
+        }
+
+        const snapshot = await getDocs(query(pesanRef, ...batasQuery));
+
+        if (snapshot.empty || snapshot.docs.length < batasHalaman) {
+          settingsMediaExhaustedRooms.add(room.id);
+        }
+
+        if (!snapshot.empty) {
+          settingsMediaCursors.set(
+            room.id,
+            snapshot.docs[snapshot.docs.length - 1]
+          );
+        }
+
+        const statusChat = hiddenChats.get(room.id) || {};
+        const waktuDisembunyikan = statusChat.hiddenAt;
+        const batasWaktu = waktuDisembunyikan?.toMillis
+          ? waktuDisembunyikan.toMillis()
+          : 0;
+
+        snapshot.docs.forEach(function(item) {
+          if (settingsMediaHiddenIds.has(item.id)) return;
+
+          const data = item.data();
+          const waktuPesan = data.createdAt?.toMillis?.() || 0;
+
+          if (batasWaktu && waktuPesan <= batasWaktu) return;
+          if (data.viewOnce === true) return;
+          if (!data.mediaUrl) return;
+          if (!["image", "video"].includes(data.mediaType)) return;
+
+          // Hindari memasukkan dokumen yang sama dua kali.
+          if (settingsMediaItems.some(function(media) {
+            return media.id === item.id && media.roomId === room.id;
+          })) return;
+
+          settingsMediaItems.push({
+            id: item.id,
+            roomId: room.id,
+            mediaUrl: data.mediaUrl,
+            mediaType: data.mediaType,
+            mediaName: data.mediaName || "",
+            mediaSize: Number(data.mediaSize) || 0,
+            createdAtMs: waktuPesan
+          });
+        });
+      } catch (errorRoom) {
+        gagalMemuat = true;
+        console.error("Gagal memuat media room:", room.id, errorRoom);
+      }
+    }
+
+    settingsMediaLoaded = true;
+  } catch (error) {
+    gagalMemuat = true;
+    console.error("Gagal memuat Media Manager:", error);
+  } finally {
+    settingsMediaLoading = false;
+    renderSettingsMedia();
+
+    if (gagalMemuat) {
+      const status = document.getElementById("settingsMediaStatus");
+      if (status) {
+        status.textContent = "Sebagian media gagal dimuat. Periksa koneksi atau izin Firestore.";
+      }
+    }
+  }
+}
+
+// MEDIA MANAGER: INISIALISASI FILTER
+function inisialisasiSettingsMedia() {
+  const grid = document.getElementById("settingsMediaGrid");
+  const loadMore = document.getElementById("settingsMediaLoadMore");
+
+  if (!grid || !loadMore || grid.dataset.mediaInitialized === "true") return;
+
+  grid.dataset.mediaInitialized = "true";
+
+  document.querySelectorAll("[data-media-filter]").forEach(function(button) {
+    button.addEventListener("click", function() {
+      settingsMediaFilter = button.dataset.mediaFilter;
+
+      document.querySelectorAll("[data-media-filter]").forEach(function(tab) {
+        tab.classList.toggle("active", tab === button);
+      });
+
+      renderSettingsMedia();
+    });
+  });
+
+  loadMore.addEventListener("click", function() {
+    muatTahapSettingsMedia();
+  });
+}
+
+// MEDIA MANAGER: HALAMAN PENYIMPANAN
+function muatMediaManager() {
+  inisialisasiSettingsMedia();
+
+  if (!currentUser) return;
+  if (settingsMediaLoaded || settingsMediaLoading) {
+    renderSettingsMedia();
+    return;
+  }
+
+  if (!hiddenChatsLoaded) {
+    const status = document.getElementById("settingsMediaStatus");
+    if (status) status.textContent = "Menunggu data percakapan siap...";
+    setTimeout(muatMediaManager, 500);
+    return;
+  }
+
+  muatTahapSettingsMedia();
+}
+
+function tampilkanSettingsHome() {
+  const home = document.getElementById("settingsHome");
+  if (home) home.hidden = false;
+
+  document.querySelectorAll("[data-settings-detail]").forEach(function(page) {
+    page.hidden = true;
+  });
+}
+
+function bukaHalamanSettings(nama) {
+  if (nama === "profile") {
+    profileReturnToSettings = true;
+    bukaBagianBeranda("profile");
+    return;
+  }
+
+  const target = document.querySelector('[data-settings-detail="' + nama + '"]');
+  if (!target) return;
+
+  const home = document.getElementById("settingsHome");
+  if (home) home.hidden = true;
+
+  document.querySelectorAll("[data-settings-detail]").forEach(function(page) {
+    page.hidden = page !== target;
+  });
+
+  if (nama === "storage") {
+    muatMediaManager();
+  }
+}
+
+document.querySelectorAll("[data-settings-page]").forEach(function(button) {
+  button.addEventListener("click", function() {
+    bukaHalamanSettings(button.dataset.settingsPage);
+  });
+});
+
+document.querySelectorAll(".settings-back").forEach(function(button) {
+  button.addEventListener("click", tampilkanSettingsHome);
+});
+
 document.getElementById("navChats").addEventListener("click", function() {
   bukaBagianBeranda("chats");
 });
@@ -3268,6 +3574,7 @@ document.getElementById("navNotifications").addEventListener("click", function()
 });
 
 document.getElementById("navSettings").addEventListener("click", function() {
+  tampilkanSettingsHome();
   bukaBagianBeranda("settings");
 });
 
@@ -4506,6 +4813,44 @@ async function kirimSticker(simbol) {
 stickerToggle.addEventListener("click", function() {
   bukaPicker("sticker");
 });
+
+/* TUTUP PICKER DAN MENU LAMPIRAN SAAT AREA LUAR DISENTUH */
+document.addEventListener("pointerdown", function(event) {
+  const target = event.target instanceof Element
+    ? event.target
+    : event.target.parentElement;
+
+  if (!target) return;
+
+  const panelPickerTerbuka = !pickerPanel.hidden;
+  const panelMediaTerbuka = !mediaPanel.hidden;
+  const panelSaranTerbuka = !suggestionPanel.hidden;
+
+  if (!panelPickerTerbuka && !panelMediaTerbuka && !panelSaranTerbuka) {
+    return;
+  }
+
+  // Jangan tutup saat pengguna menyentuh isi popup.
+  if (
+    pickerPanel.contains(target) ||
+    mediaPanel.contains(target) ||
+    suggestionPanel.contains(target)
+  ) {
+    return;
+  }
+
+  // Biarkan tombol pembuka menjalankan fungsi toggle-nya sendiri.
+  if (
+    target.closest("#stickerToggle") ||
+    target.closest("#mediaToggle")
+  ) {
+    return;
+  }
+
+  tutupPicker();
+  mediaPanel.hidden = true;
+}, true);
+
 
 // REKOMENDASI STICKER SAAT MENGETIK
 chatInput.addEventListener("input", function() {

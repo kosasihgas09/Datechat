@@ -5234,3 +5234,530 @@ button {
 #chatScreen #messageEditPanel #saveMessageEdit:disabled {
   opacity: .6;
 }
+
+/* =====================================
+   DATECHAT SETTINGS - PREMIUM REDESIGN
+===================================== */
+
+#settingsPanel.settings-page {
+  padding: 18px 14px 28px;
+  background: var(--bg);
+}
+
+#settingsPanel [hidden] {
+  display: none !important;
+}
+
+#settingsPanel .settings-card {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 26px 22px;
+  border: 1px solid rgba(100, 150, 220, .13);
+  border-radius: 24px;
+  background: #091426;
+  color: #f4f7ff;
+  box-shadow: 0 16px 45px rgba(0, 0, 0, .22);
+}
+
+#settingsPanel .settings-brand {
+  margin-bottom: 9px;
+  color: #65aaff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+#settingsPanel .settings-title {
+  margin: 0;
+  color: #f7f9ff;
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -.7px;
+}
+
+#settingsPanel .settings-intro {
+  margin: 8px 0 25px;
+  color: #91a1bb;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#settingsPanel .settings-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(140, 170, 220, .18);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .05);
+  color: #c5d2e8;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#settingsPanel .settings-category {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 76px;
+  gap: 14px;
+  padding: 12px 5px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: #f3f6ff;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease;
+}
+
+#settingsPanel .settings-category:hover,
+#settingsPanel .settings-category:focus-visible {
+  background: rgba(75, 145, 255, .09);
+  outline: none;
+}
+
+#settingsPanel .settings-icon {
+  display: flex;
+  flex: 0 0 48px;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(80, 155, 255, .17);
+  border-radius: 15px;
+  background: rgba(48, 125, 235, .15);
+  color: #70b5ff;
+}
+
+#settingsPanel .settings-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#settingsPanel .settings-category-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+}
+
+#settingsPanel .settings-category-copy strong {
+  color: #f4f7ff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#settingsPanel .settings-category-copy small {
+  color: #91a1bb;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+#settingsPanel .settings-chevron {
+  color: #7186a6;
+  font-size: 27px;
+  font-weight: 300;
+}
+
+#settingsPanel .settings-separator {
+  height: 1px;
+  margin-left: 62px;
+  background: rgba(145, 170, 210, .12);
+}
+
+#settingsPanel .settings-detail {
+  min-height: 300px;
+  color: #f3f6ff;
+}
+
+#settingsPanel .settings-detail-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 25px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(145, 170, 210, .13);
+}
+
+#settingsPanel .settings-back {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(100, 155, 230, .2);
+  border-radius: 13px;
+  background: rgba(55, 125, 225, .12);
+  color: #79baff;
+  font-size: 29px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#settingsPanel .settings-detail-heading h2 {
+  margin: 0 0 5px;
+  color: #f5f7ff;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+#settingsPanel .settings-detail-heading p {
+  margin: 0;
+  color: #91a1bb;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#settingsPanel .settings-option {
+  min-height: 55px;
+  margin: 9px 0;
+  padding: 14px;
+  border: 1px solid rgba(130, 160, 205, .13);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .035);
+  color: #eaf0fc;
+  font-size: 13px;
+}
+
+#settingsPanel .settings-option input {
+  accent-color: #398cff;
+}
+
+#settingsPanel .settings-select {
+  min-height: 48px;
+  margin: 9px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid rgba(110, 155, 220, .2);
+  border-radius: 12px;
+  background: #101f35;
+  color: #edf4ff;
+  font-size: 14px;
+}
+
+#settingsPanel .settings-detail > label:not(.settings-option) {
+  display: block;
+  margin-top: 20px;
+  color: #dce7f8;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+#settingsPanel .settings-detail small,
+#settingsPanel .settings-detail p {
+  color: #91a1bb;
+  line-height: 1.6;
+}
+
+#settingsPanel .settings-info-row {
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid rgba(130, 160, 205, .13);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .035);
+  color: #eaf0fc;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#settingsPanel .settings-action {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+#settingsPanel .settings-danger {
+  border-color: rgba(255, 90, 110, .3);
+  background: rgba(210, 55, 75, .13);
+  color: #ff8999;
+}
+
+@media (max-width: 480px) {
+  #settingsPanel.settings-page {
+    padding: 12px 10px 22px;
+  }
+
+  #settingsPanel .settings-card {
+    padding: 23px 16px;
+    border-radius: 20px;
+  }
+
+  #settingsPanel .settings-title {
+    font-size: 27px;
+  }
+}
+
+/* DATECHAT STORAGE & ABOUT PAGE */
+
+#settingsPanel .settings-storage-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 13px 0;
+  padding: 17px;
+  border: 1px solid rgba(110, 155, 220, .15);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .035);
+}
+
+#settingsPanel .settings-storage-icon {
+  display: flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: rgba(48, 125, 235, .16);
+  color: #70b5ff;
+}
+
+#settingsPanel .settings-storage-icon svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#settingsPanel .settings-storage-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+#settingsPanel .settings-storage-copy strong,
+#settingsPanel .settings-storage-note strong,
+#settingsPanel .settings-about-info strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #f3f6ff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#settingsPanel .settings-storage-copy p,
+#settingsPanel .settings-storage-note p,
+#settingsPanel .settings-about-info p {
+  margin: 0;
+  color: #91a1bb;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+#settingsPanel .settings-storage-note {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid rgba(90, 155, 255, .16);
+  border-radius: 14px;
+  background: rgba(48, 125, 235, .08);
+}
+
+/* ABOUT DATECHAT */
+
+#settingsPanel .settings-about-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 10px 0 24px;
+  padding: 28px 18px;
+  border: 1px solid rgba(90, 155, 255, .17);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #102747, #0b172a 75%);
+  text-align: center;
+}
+
+#settingsPanel .settings-about-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 15px;
+  border: 1px solid rgba(100, 175, 255, .3);
+  border-radius: 23px;
+  background: rgba(48, 125, 235, .2);
+  color: #80bdff;
+  box-shadow: 0 10px 30px rgba(25, 110, 225, .16);
+}
+
+#settingsPanel .settings-about-logo svg {
+  width: 39px;
+  height: 39px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#settingsPanel .settings-about-hero h2 {
+  margin: 0;
+  color: #f7f9ff;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+#settingsPanel .settings-about-tagline {
+  margin: 7px 0 14px;
+  color: #9cb0cc;
+  font-size: 13px;
+  letter-spacing: .5px;
+}
+
+#settingsPanel .settings-about-badge {
+  padding: 7px 13px;
+  border: 1px solid rgba(90, 155, 255, .25);
+  border-radius: 30px;
+  background: rgba(48, 125, 235, .13);
+  color: #83bdff;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+#settingsPanel .settings-about-info {
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid rgba(130, 160, 205, .13);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .035);
+}
+
+/* DATECHAT MEDIA MANAGER */
+.settings-media-manager {
+  width: 100%;
+  margin: 14px 0 20px;
+}
+
+.settings-media-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(100, 150, 220, .14);
+  border-radius: 16px;
+  background: rgba(20, 43, 76, .48);
+}
+
+.settings-media-summary strong {
+  display: block;
+  color: #f4f7ff;
+  font-size: 14px;
+}
+
+.settings-media-summary p {
+  margin: 5px 0 0;
+  color: #91a4c1;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-media-total {
+  flex-shrink: 0;
+  color: #62a5ff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.settings-media-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.settings-media-tab {
+  flex: 1;
+  min-height: 38px;
+  border: 1px solid rgba(130, 160, 205, .18);
+  border-radius: 12px;
+  background: rgba(20, 37, 63, .65);
+  color: #aebbd0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-media-tab.active {
+  border-color: rgba(65, 145, 255, .55);
+  background: rgba(35, 112, 220, .2);
+  color: #75b4ff;
+}
+
+.settings-media-status {
+  padding: 18px 10px;
+  color: #91a4c1;
+  font-size: 13px;
+  text-align: center;
+}
+
+.settings-media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.settings-media-item {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border: 1px solid rgba(130, 160, 205, .12);
+  border-radius: 10px;
+  background: #101e32;
+  cursor: pointer;
+}
+
+.settings-media-item img,
+.settings-media-item video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.settings-media-video-mark {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, .65);
+  color: white;
+  font-size: 11px;
+}
+
+.settings-media-load-more {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin: 16px 0;
+  border: 1px solid rgba(65, 145, 255, .35);
+  border-radius: 12px;
+  background: rgba(35, 112, 220, .14);
+  color: #75b4ff;
+  font-weight: 600;
+}
+
+.settings-media-load-more[hidden] {
+  display: none;
+}
+
+@media (max-width: 420px) {
+  .settings-media-grid {
+    gap: 5px;
+  }
+
+  .settings-media-item {
+    border-radius: 7px;
+  }
+}
