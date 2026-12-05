@@ -231,6 +231,12 @@ async function bukaFotoSekali(request, env, origin) {
     );
 
     if (!roomResponse.ok) {
+      const roomErrorBody = await roomResponse.text();
+      console.error("VIEW_ONCE_FIRESTORE_ROOM_FAILED", {
+        status: roomResponse.status,
+        statusText: roomResponse.statusText,
+        response: roomErrorBody.slice(0, 1000)
+      });
       return json({ error: "Ruang chat tidak ditemukan atau tidak dapat diakses." }, 403, origin);
     }
 
