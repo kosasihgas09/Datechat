@@ -502,13 +502,12 @@
     </section>
 
     <!-- FILTER -->
-    <nav class="conversation-tabs">
-      <button type="button" class="active"
-        data-filter="all">Semua</button>
-
-      <button type="button"
-        data-filter="private">Pribadi</button>
-    </nav>
+    <nav class="conversation-tabs" aria-label="Filter percakapan">
+  <button type="button" class="active" data-filter="all">Semua</button>
+  <button type="button" data-filter="private">Pribadi</button>
+  <button type="button" data-filter="unread">Belum Dibaca</button>
+  <button type="button" data-filter="favorite">Favorit</button>
+</nav>
 
 
 
@@ -532,23 +531,23 @@
 
     <!-- NAVIGASI BAWAH DATECHAT -->
     <nav class="bottom-navigation" id="bottomNavigation">
-      <button type="button" id="navChats" class="active">
-        <span>💬</span>
-        <small>Chat</small>
-      </button>
-      <button type="button" id="navFriends">
-        <span>👥</span>
-        <small>Teman</small>
-      </button>
-      <button type="button" id="navNotifications">
-        <span>🔔</span>
-        <small>Notifikasi</small>
-      </button>
-      <button type="button" id="navSettings">
-        <span>⚙️</span>
-        <small>Pengaturan</small>
-      </button>
-    </nav>
+  <button type="button" id="navChats" class="active">
+    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5Z"/></svg></span>
+    <small>Chat</small>
+  </button>
+  <button type="button" id="navFriends">
+    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m3-3h-6"/></svg></span>
+    <small>Teman</small>
+  </button>
+  <button type="button" id="navNotifications">
+    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>
+    <small>Notifikasi</small>
+  </button>
+  <button type="button" id="navSettings">
+    <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.1h-2.6v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.4v-2.6h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.1H15v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1V14h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span>
+    <small>Pengaturan</small>
+  </button>
+</nav>
 
     <footer class="home-footer">
       <span>DateChat</span>

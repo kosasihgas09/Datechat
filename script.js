@@ -838,6 +838,18 @@ function bersihkanTypingDateChat() {
 let stopOwnPresenceConnection = null;
 let stopPartnerPresence = null;
 let currentFilter = "all";
+let favoriteRoomIds = new Set();
+
+try {
+  const savedFavorites = JSON.parse(
+    localStorage.getItem("datechat_favorite_rooms") || "[]"
+  );
+  if (Array.isArray(savedFavorites)) {
+    favoriteRoomIds = new Set(savedFavorites);
+  }
+} catch (error) {
+  console.warn("Gagal memuat daftar favorit:", error);
+}
 
 let stopMessages = null;
 let stopHiddenMessages = null;
@@ -2746,8 +2758,12 @@ function renderConversations() {
 
 
   const filtered = roomsCache.filter(function(room) {
+    const jumlahBelumDibaca = unreadCounts.get(room.id) || 0;
     const cocokFilter =
-      currentFilter === "all" || room.type === currentFilter;
+      currentFilter === "all" ||
+      (currentFilter === "private" && room.type === "private") ||
+      (currentFilter === "unread" && jumlahBelumDibaca > 0) ||
+      (currentFilter === "favorite" && favoriteRoomIds.has(room.id));
 
     const profilTeman = partnerProfiles.get(room.id) || {};
     const namaTeman = (profilTeman.displayName || "").toLowerCase();
@@ -2893,6 +2909,43 @@ function renderConversations() {
 
     menu.append(bersihkanButton, hapusButton);
 
+      const favoriteButton = document.createElement("button");
+      favoriteButton.type = "button";
+      favoriteButton.className = "conversation-favorite";
+      favoriteButton.setAttribute("aria-label", "Tandai favorit");
+
+      function updateFavoriteIcon() {
+        const isFavorite = favoriteRoomIds.has(room.id);
+        favoriteButton.classList.toggle("active", isFavorite);
+        favoriteButton.setAttribute(
+          "aria-label",
+          isFavorite ? "Hapus dari favorit" : "Tandai favorit"
+        );
+        favoriteButton.innerHTML = isFavorite
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+      }
+
+      updateFavoriteIcon();
+
+      favoriteButton.addEventListener("click", function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (favoriteRoomIds.has(room.id)) {
+          favoriteRoomIds.delete(room.id);
+        } else {
+          favoriteRoomIds.add(room.id);
+        }
+
+        localStorage.setItem(
+          "datechat_favorite_rooms",
+          JSON.stringify(Array.from(favoriteRoomIds))
+        );
+
+        renderConversations();
+      });
+
     let timerTekanChat = null;
     let tekanLamaChatAktif = false;
 
@@ -2946,7 +2999,7 @@ function renderConversations() {
       openRoom(room.id);
     });
 
-    card.append(button, menu);
+    card.append(button, favoriteButton, menu);
     list.appendChild(card);
   });
 }

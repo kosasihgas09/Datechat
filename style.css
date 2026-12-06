@@ -6084,3 +6084,235 @@ button {
     font-size: 15px;
   }
 }
+
+/* DATECHAT HOME - MODERN GLASS UI */
+#homeScreen {
+  background: #070a13;
+  color: #f1f5f9;
+  padding-bottom: 0;
+}
+
+#homeScreen .home-header {
+  padding: 22px 22px 14px;
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(56,189,248,.16), transparent 55%),
+    #070a13;
+  border: 0;
+  box-shadow: none;
+}
+
+#homeScreen .home-brand h1 {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -.8px;
+}
+
+#homeScreen .home-brand p {
+  color: #94a3b8;
+  letter-spacing: .8px;
+  font-size: 11px;
+}
+
+#homeScreen .header-actions {
+  gap: 0;
+}
+
+#homeScreen .header-actions #focusHomeSearch,
+#homeScreen .header-actions #openPrivateChat,
+#homeScreen .header-actions #openHomeNotifications,
+#homeScreen .header-actions #homeMenuToggle {
+  display: none;
+}
+
+#homeScreen .header-actions #openProfile {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid #3b82f6;
+  background: linear-gradient(135deg,#2563eb,#6366f1);
+  color: white;
+  box-shadow: 0 0 14px rgba(56,189,248,.35);
+}
+
+#homeScreen .search-section {
+  position: relative;
+  margin: 12px 20px 16px;
+}
+
+#homeScreen .search-section::before {
+  content: "⌕";
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  color: #38bdf8;
+  font-size: 24px;
+  pointer-events: none;
+}
+
+#homeScreen .search-section::after {
+  content: "☷";
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 19px;
+  pointer-events: none;
+}
+
+#homeScreen .search-section input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 44px;
+  border: 1px solid rgba(148,163,184,.14);
+  border-radius: 17px;
+  background: rgba(15,23,42,.78);
+  color: #f1f5f9;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+
+#homeScreen .conversation-tabs {
+  display: flex;
+  gap: 9px;
+  padding: 4px 20px 12px;
+  overflow-x: auto;
+}
+
+#homeScreen .conversation-tabs button {
+  flex: 0 0 auto;
+  padding: 10px 17px;
+  border: 1px solid rgba(148,163,184,.13);
+  border-radius: 13px;
+  background: rgba(15,23,42,.8);
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+#homeScreen .conversation-tabs button.active {
+  color: white;
+  border-color: transparent;
+  background: linear-gradient(110deg,#2563eb,#4f46e5);
+  box-shadow: 0 4px 18px rgba(37,99,235,.35);
+}
+
+#homeScreen .conversation-section {
+  padding: 10px 20px 110px;
+}
+
+#homeScreen #conversationList > * {
+  margin-bottom: 10px;
+  border: 1px solid rgba(148,163,184,.12);
+  border-radius: 19px;
+  background: rgba(15,23,42,.82);
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+
+#homeScreen .bottom-navigation {
+  background: rgba(7,10,19,.92);
+  border-top: 1px solid rgba(148,163,184,.12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  padding: 10px 8px max(12px, env(safe-area-inset-bottom));
+}
+
+#homeScreen .bottom-navigation button {
+  color: #94a3b8;
+  border-radius: 15px;
+}
+
+#homeScreen .bottom-navigation button.active {
+  color: #38bdf8;
+  background: rgba(37,99,235,.13);
+}
+
+#homeScreen .bottom-navigation button span {
+  font-size: 21px;
+}
+
+#homeScreen .bottom-navigation button small {
+  font-size: 10px;
+  font-weight: 650;
+}
+
+@media (max-width: 390px) {
+  #homeScreen .home-header {
+    padding-left: 17px;
+    padding-right: 17px;
+  }
+
+  #homeScreen .search-section {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
+  #homeScreen .conversation-section {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* FAVORITE BUTTON - CHAT CARD */
+#homeScreen #conversationList .menu-card {
+  position: relative;
+}
+
+#homeScreen .conversation-favorite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  margin: auto 10px auto 4px;
+  padding: 9px;
+  border: 1px solid rgba(148,163,184,.15);
+  border-radius: 13px;
+  background: rgba(30,41,59,.65);
+  color: #94a3b8;
+}
+
+#homeScreen .conversation-favorite svg {
+  width: 19px;
+  height: 19px;
+}
+
+#homeScreen .conversation-favorite.active {
+  color: #fbbf24;
+  background: rgba(251,191,36,.12);
+  border-color: rgba(251,191,36,.3);
+}
+
+/* PREMIUM BOTTOM NAVIGATION */
+#homeScreen .bottom-navigation button {
+  min-height: 58px;
+  gap: 5px;
+  border-radius: 16px;
+}
+
+#homeScreen .bottom-navigation button span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 34px;
+  border-radius: 13px;
+}
+
+#homeScreen .bottom-navigation button span svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#homeScreen .bottom-navigation button.active span {
+  color: #60a5fa;
+  background: rgba(37,99,235,.22);
+  box-shadow: 0 4px 16px rgba(37,99,235,.18);
+}
