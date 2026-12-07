@@ -3668,13 +3668,23 @@ document.getElementById("closeFriends").addEventListener("click", function() {
 
 document.getElementById("openPrivateChat")
   .addEventListener("click", function() {
+    bersihkanPencarianTeman();
     newChatPanel.hidden = false;
   });
 
 document.getElementById("closeNewChat")
   .addEventListener("click", function() {
+    bersihkanPencarianTeman();
     newChatPanel.hidden = true;
   });
+
+function bersihkanPencarianTeman() {
+  const input = document.getElementById("friendUsernameInput");
+  const hasil = document.getElementById("friendSearchResult");
+
+  if (input) input.value = "";
+  if (hasil) hasil.textContent = "";
+}
 
 // CARI TEMAN DENGAN USERNAME
 document.getElementById("findByUsername")
@@ -3837,7 +3847,7 @@ document.getElementById("findByUsername")
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp()
             });
-            tombolTeman.textContent = "Permintaan terkirim";
+            bersihkanPencarianTeman();
           } catch (error) {
             console.error("Gagal mengirim permintaan:", error);
             tombolTeman.textContent = "Tambah Teman";
