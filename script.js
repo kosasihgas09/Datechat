@@ -3976,6 +3976,7 @@ async function sembunyikanPesanUntukSaya(roomId, messageId, perluKonfirmasi = tr
 
 // BUKA RUANG CHAT
 function openRoom(roomId) {
+  batalPilihPesanAksi();
   bersihkanTypingDateChat();
   partnerProfilePanel.hidden = true;
   if (stopMessages) stopMessages();
@@ -4392,26 +4393,20 @@ if (data.text && data.text.trim()) {
 
         bubble.addEventListener("contextmenu", function(event) {
           event.preventDefault();
-          tekanLamaAktif = true;
-          pilihPesanAksi(roomId, item.id, data, bubble, milikSaya);
         });
 
         bubble.addEventListener("click", function(event) {
           if (tekanLamaAktif) {
             tekanLamaAktif = false;
             event.preventDefault();
+            event.stopPropagation();
             return;
           }
-
-          if (!event.target.closest("button")) {
-            if (
-              selectedMessage &&
-              selectedMessage.messageId === item.id
-            ) {
-              batalPilihPesanAksi();
-            } else {
-              pilihPesanAksi(roomId, item.id, data, bubble, milikSaya);
-            }
+          if (event.target.closest("button")) return;
+          if (selectedMessages.length > 0) {
+            event.preventDefault();
+            event.stopPropagation();
+            pilihPesanAksi(roomId, item.id, data, bubble, milikSaya);
           }
         });
 
@@ -4975,6 +4970,7 @@ chatInput.addEventListener("input", function() {
 
 // KEMBALI KE DAFTAR CHAT
 function kembaliKeDaftarChat() {
+  batalPilihPesanAksi();
   bersihkanTypingDateChat();
   partnerProfilePanel.hidden = true;
 
