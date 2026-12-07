@@ -3669,13 +3669,13 @@ document.getElementById("closeFriends").addEventListener("click", function() {
 document.getElementById("openPrivateChat")
   .addEventListener("click", function() {
     bersihkanPencarianTeman();
-    newChatPanel.hidden = false;
+    bukaBagianBeranda("newChat");
   });
 
 document.getElementById("closeNewChat")
   .addEventListener("click", function() {
     bersihkanPencarianTeman();
-    newChatPanel.hidden = true;
+    bukaBagianBeranda("chats");
   });
 
 function bersihkanPencarianTeman() {
