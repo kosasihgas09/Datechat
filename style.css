@@ -6316,3 +6316,10 @@ button {
   background: rgba(37,99,235,.22);
   box-shadow: 0 4px 16px rgba(37,99,235,.18);
 }
+
+/* FIX PRODUCTION - TAMPILKAN TOMBOL TAMBAH TEMAN */
+#homeScreen .header-actions #openPrivateChat {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
