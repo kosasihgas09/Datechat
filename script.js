@@ -1718,7 +1718,7 @@ openProfileButton.addEventListener("click", function() {
   profileReturnToSettings = false;
   homeMenuPanel.hidden = true;
   homeMenuToggle.setAttribute("aria-expanded", "false");
-  profilePanel.hidden = false;
+  bukaBagianBeranda("profile");
 });
 
 closeSettingsButton.addEventListener("click", function() {
@@ -1732,6 +1732,8 @@ closeProfileButton.addEventListener("click", function() {
     profileReturnToSettings = false;
     tampilkanSettingsHome();
     bukaBagianBeranda("settings");
+  } else {
+    bukaBagianBeranda("chats");
   }
 });
 
@@ -2084,6 +2086,7 @@ onAuthStateChanged(auth, async function(user) {
     homeMenuPanel.hidden = true;
 homeMenuToggle.setAttribute("aria-expanded", "false");
 showScreen("home");
+bukaBagianBeranda("chats");
     loadHiddenChats();
     loadConversations();
     loadFriendRequests();
@@ -3577,6 +3580,32 @@ const newChatPanel = document.getElementById("newChatPanel");
 const friendsPanel = document.getElementById("friendsPanel");
 
 function bukaBagianBeranda(bagian) {
+  const bagianSebelumnya = window.dateChatHomeSection || "chats";
+
+  if (bagian !== "chats") {
+    const stateSaatIni = history.state || {};
+    if (bagianSebelumnya === "chats") {
+      history.pushState(
+        { ...stateSaatIni, dateChatPanel: true },
+        "",
+        location.href
+      );
+    } else {
+      history.replaceState(
+        { ...stateSaatIni, dateChatPanel: true },
+        "",
+        location.href
+      );
+    }
+  } else if (
+    bagianSebelumnya !== "chats" &&
+    history.state &&
+    history.state.dateChatPanel
+  ) {
+    history.back();
+  }
+
+  window.dateChatHomeSection = bagian;
   const panel = {
     friends: friendsPanel,
     notifications: notificationsPanel,
@@ -5286,6 +5315,14 @@ document.getElementById("backHome")
 window.addEventListener("popstate", function() {
   if (currentRoomId) {
     kembaliKeDaftarChat();
+    return;
+  }
+
+  if (
+    window.dateChatHomeSection &&
+    window.dateChatHomeSection !== "chats"
+  ) {
+    bukaBagianBeranda("chats");
   }
 });
 
