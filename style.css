@@ -6383,3 +6383,152 @@ button {
   -webkit-user-select: text !important;
   user-select: text !important;
 }
+
+/* DATECHAT - TOOLBAR PILIH BANYAK CHAT */
+#homeScreen .chat-selection-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+
+#homeScreen .chat-selection-toolbar[hidden] {
+  display: none !important;
+}
+
+#homeScreen .chat-selection-toolbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 40px;
+  padding: 8px;
+  border: 1px solid rgba(120,175,255,.2);
+  border-radius: 12px;
+  background: rgba(75,137,220,.12);
+  color: #dbeafe;
+  cursor: pointer;
+}
+
+#homeScreen .chat-selection-toolbar button svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#homeScreen #selectedChatCount {
+  min-width: 20px;
+  color: #fff;
+  font-size: 16px;
+  text-align: center;
+}
+
+#homeScreen.chat-selection-mode .home-brand,
+#homeScreen.chat-selection-mode .header-actions {
+  display: none !important;
+}
+
+#homeScreen.chat-selection-mode .home-header {
+  justify-content: space-between;
+}
+
+#homeScreen #conversationList,
+#homeScreen #conversationList * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#homeScreen #conversationList .conversation-open {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+#homeScreen #conversationList .menu-card.chat-selected {
+  outline: 2px solid #3988ff;
+  background: rgba(57,136,255,.13);
+}
+
+/* DATECHAT - DIALOG HAPUS CHAT TERPILIH */
+#homeScreen .selected-chat-delete-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 8, 22, .78);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+#homeScreen .selected-chat-delete-dialog[hidden] {
+  display: none !important;
+}
+
+#homeScreen .selected-chat-delete-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 22px;
+  border: 1px solid rgba(100, 160, 255, .24);
+  border-radius: 20px;
+  background: #101c35;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+}
+
+#homeScreen .selected-chat-delete-card h2 {
+  margin: 0 0 9px;
+  color: #f1f6ff;
+  font-size: 19px;
+}
+
+#homeScreen .selected-chat-delete-card p {
+  margin: 0 0 19px;
+  color: #a9bad5;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#homeScreen .selected-chat-delete-card button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  width: 100%;
+  margin-top: 9px;
+  padding: 13px 14px;
+  border: 1px solid rgba(120, 175, 255, .2);
+  border-radius: 12px;
+  background: rgba(75, 137, 220, .1);
+  color: #e5efff;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+#homeScreen .selected-chat-delete-card button small {
+  color: #9fb3d2;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+#homeScreen #deleteSelectedForEveryone {
+  border-color: rgba(255, 100, 120, .3);
+  background: rgba(220, 60, 80, .1);
+  color: #ffb8c1;
+}
+
+#homeScreen #cancelSelectedChatDelete {
+  align-items: center;
+  background: transparent;
+  color: #a9bad5;
+}

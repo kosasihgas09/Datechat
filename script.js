@@ -838,6 +838,7 @@ function bersihkanTypingDateChat() {
 let stopOwnPresenceConnection = null;
 let stopPartnerPresence = null;
 let currentFilter = "all";
+let selectedChatRoomIds = new Set();
 let favoriteRoomIds = new Set();
 
 try {
@@ -2507,6 +2508,10 @@ async function handleIncomingMessageNotification(roomId, data) {
   if (!notificationSettings.enabled || !currentUser) return;
   if (!data || data.senderId === currentUser.uid) return;
 
+  const statusChat = hiddenChats.get(roomId) || {};
+  if (statusChat.mutedForever) return;
+  if (Number(statusChat.mutedUntil) > Date.now()) return;
+
   // Jangan beri notifikasi jika ruang chat tersebut sedang dibuka.
   if (currentRoomId === roomId && !chatScreen.hidden) return;
 
@@ -2735,6 +2740,227 @@ function updateLatestListeners() {
   });
 }
 
+// MODE PILIH BANYAK CHAT
+function perbaruiToolbarPilihanChat() {
+  const toolbar = document.getElementById("chatSelectionToolbar");
+  const penghitung = document.getElementById("selectedChatCount");
+  const aktif = selectedChatRoomIds.size > 0;
+
+  if (toolbar) toolbar.hidden = !aktif;
+  if (penghitung) penghitung.textContent = String(selectedChatRoomIds.size);
+
+  if (homeScreen) {
+    homeScreen.classList.toggle("chat-selection-mode", aktif);
+  }
+
+  document.querySelectorAll("#conversationList .menu-card").forEach(function(card) {
+    card.classList.toggle(
+      "chat-selected",
+      selectedChatRoomIds.has(card.dataset.roomId)
+    );
+  });
+}
+
+document.getElementById("cancelChatSelection")?.addEventListener("click", function() {
+  selectedChatRoomIds.clear();
+  perbaruiToolbarPilihanChat();
+  renderConversations();
+});
+
+// AKSI TOOLBAR MULTI-SELECT CHAT
+async function simpanStatusChatTerpilih(perubahan) {
+  if (!currentUser || selectedChatRoomIds.size === 0) return;
+
+  const roomIds = Array.from(selectedChatRoomIds);
+
+  try {
+    await Promise.all(roomIds.map(function(roomId) {
+      return setDoc(
+        doc(db, "users", currentUser.uid, "hiddenChats", roomId),
+        { roomId: roomId, ...perubahan },
+        { merge: true }
+      );
+    }));
+
+    roomIds.forEach(function(roomId) {
+      const lama = hiddenChats.get(roomId) || {};
+      hiddenChats.set(roomId, { ...lama, ...perubahan });
+    });
+
+    selectedChatRoomIds.clear();
+    perbaruiToolbarPilihanChat();
+    renderConversations();
+  } catch (error) {
+    console.error("Gagal menyimpan pengaturan chat:", error);
+    alert("Pengaturan chat gagal disimpan: " + error.message);
+  }
+}
+
+// PIN: jika semua sudah disematkan, lepaskan semuanya.
+document.getElementById("pinSelectedChats")?.addEventListener("click", async function() {
+  const roomIds = Array.from(selectedChatRoomIds);
+  if (!roomIds.length) return;
+
+  const semuaSudahPin = roomIds.every(function(roomId) {
+    return Boolean((hiddenChats.get(roomId) || {}).pinned);
+  });
+
+  await simpanStatusChatTerpilih({ pinned: !semuaSudahPin });
+});
+
+// ARSIP: bisa diarsipkan dan dikembalikan.
+document.getElementById("archiveSelectedChats")?.addEventListener("click", async function() {
+  const roomIds = Array.from(selectedChatRoomIds);
+  if (!roomIds.length) return;
+
+  const semuaSudahArsip = roomIds.every(function(roomId) {
+    return Boolean((hiddenChats.get(roomId) || {}).archived);
+  });
+
+  await simpanStatusChatTerpilih({ archived: !semuaSudahArsip });
+});
+
+// BISUKAN: 8 jam, 1 minggu, selamanya, atau batalkan bisu.
+document.getElementById("muteSelectedChats")?.addEventListener("click", async function() {
+  if (!selectedChatRoomIds.size) return;
+
+  const pilihan = prompt(
+    "Bisukan notifikasi chat:\n" +
+    "1. 8 jam\n" +
+    "2. 1 minggu\n" +
+    "3. Selamanya\n" +
+    "4. Aktifkan kembali notifikasi\n\n" +
+    "Masukkan angka 1, 2, 3, atau 4:"
+  );
+
+  if (pilihan === null) return;
+
+  const durasi = {
+    "1": 8 * 60 * 60 * 1000,
+    "2": 7 * 24 * 60 * 60 * 1000,
+    "3": null,
+    "4": 0
+  };
+
+  if (!Object.prototype.hasOwnProperty.call(durasi, pilihan)) {
+    alert("Pilihan tidak valid.");
+    return;
+  }
+
+  const selamanya = pilihan === "3";
+  const sampai = pilihan === "4"
+    ? 0
+    : pilihan === "3"
+      ? 0
+      : Date.now() + durasi[pilihan];
+
+  await simpanStatusChatTerpilih({
+    mutedForever: selamanya,
+    mutedUntil: sampai
+  });
+});
+
+// DIALOG HAPUS CHAT DARI TOOLBAR MULTI-SELECT
+const selectedChatDeleteDialog = document.getElementById("selectedChatDeleteDialog");
+const deleteSelectedHistoryButton = document.getElementById("deleteSelectedHistory");
+const deleteSelectedChatButton = document.getElementById("deleteSelectedChat");
+const cancelSelectedChatDeleteButton = document.getElementById("cancelSelectedChatDelete");
+
+function tutupDialogHapusChatTerpilih() {
+  if (selectedChatDeleteDialog) {
+    selectedChatDeleteDialog.hidden = true;
+  }
+}
+
+// Tombol sampah membuka pilihan tindakan.
+document.getElementById("deleteSelectedChats")?.addEventListener("click", function() {
+  if (!currentUser || !selectedChatRoomIds.size || !selectedChatDeleteDialog) return;
+
+  const deskripsi = document.getElementById("selectedChatDeleteDescription");
+  if (deskripsi) {
+    deskripsi.textContent =
+      "Pilih tindakan untuk " + selectedChatRoomIds.size + " chat yang dipilih.";
+  }
+
+  selectedChatDeleteDialog.hidden = false;
+});
+
+cancelSelectedChatDeleteButton?.addEventListener("click", function() {
+  tutupDialogHapusChatTerpilih();
+});
+
+// PILIHAN 1: BERSIHKAN RIWAYAT, CHAT TETAP DI DAFTAR.
+deleteSelectedHistoryButton?.addEventListener("click", async function() {
+  if (!currentUser || !selectedChatRoomIds.size) return;
+
+  const roomIds = Array.from(selectedChatRoomIds);
+
+  if (!confirm(
+    "Bersihkan riwayat " + roomIds.length + " chat terpilih?\n\n" +
+    "Riwayat lama tidak akan tampil lagi di akun kamu.\n" +
+    "Chat tetap ada di daftar dan riwayat teman tidak terpengaruh."
+  )) return;
+
+  try {
+    await Promise.all(roomIds.map(function(roomId) {
+      return setDoc(
+        doc(db, "users", currentUser.uid, "hiddenChats", roomId),
+        {
+          roomId: roomId,
+          hiddenAt: serverTimestamp(),
+          deletedAt: null
+        },
+        { merge: true }
+      );
+    }));
+
+    tutupDialogHapusChatTerpilih();
+    selectedChatRoomIds.clear();
+    perbaruiToolbarPilihanChat();
+    renderConversations();
+  } catch (error) {
+    console.error("Gagal membersihkan riwayat chat:", error);
+    alert("Riwayat gagal dibersihkan: " + error.message);
+  }
+});
+
+// PILIHAN 2: HAPUS CHAT DARI DAFTAR AKUN SENDIRI.
+deleteSelectedChatButton?.addEventListener("click", async function() {
+  if (!currentUser || !selectedChatRoomIds.size) return;
+
+  const roomIds = Array.from(selectedChatRoomIds);
+
+  if (!confirm(
+    "Hapus " + roomIds.length + " chat dari daftar kamu?\n\n" +
+    "Chat akan muncul kembali jika ada pesan baru.\n" +
+    "Pertemanan dan riwayat teman tetap aman."
+  )) return;
+
+  try {
+    const waktuHapus = serverTimestamp();
+
+    await Promise.all(roomIds.map(function(roomId) {
+      return setDoc(
+        doc(db, "users", currentUser.uid, "hiddenChats", roomId),
+        {
+          roomId: roomId,
+          hiddenAt: waktuHapus,
+          deletedAt: waktuHapus
+        },
+        { merge: true }
+      );
+    }));
+
+    tutupDialogHapusChatTerpilih();
+    selectedChatRoomIds.clear();
+    perbaruiToolbarPilihanChat();
+    renderConversations();
+  } catch (error) {
+    console.error("Gagal menghapus chat dari daftar:", error);
+    alert("Chat gagal dihapus: " + error.message);
+  }
+});
+
 // TAMPILKAN DAFTAR CHAT
 function renderConversations() {
   const list = document.getElementById("conversationList");
@@ -2759,11 +2985,17 @@ function renderConversations() {
 
   const filtered = roomsCache.filter(function(room) {
     const jumlahBelumDibaca = unreadCounts.get(room.id) || 0;
-    const cocokFilter =
-      currentFilter === "all" ||
-      (currentFilter === "private" && room.type === "private") ||
-      (currentFilter === "unread" && jumlahBelumDibaca > 0) ||
-      (currentFilter === "favorite" && favoriteRoomIds.has(room.id));
+    const statusChat = hiddenChats.get(room.id) || {};
+    const isArchived = Boolean(statusChat.archived);
+
+    const cocokFilter = currentFilter === "archived"
+      ? isArchived
+      : !isArchived && (
+          currentFilter === "all" ||
+          (currentFilter === "private" && room.type === "private") ||
+          (currentFilter === "unread" && jumlahBelumDibaca > 0) ||
+          (currentFilter === "favorite" && favoriteRoomIds.has(room.id))
+        );
 
     const profilTeman = partnerProfiles.get(room.id) || {};
     const namaTeman = (profilTeman.displayName || "").toLowerCase();
@@ -2776,7 +3008,6 @@ function renderConversations() {
       usernameTeman.includes(kataKunci);
     const cocokCari = !kataKunci || cocokNama || Boolean(pesanCocok);
 
-    const statusChat = hiddenChats.get(room.id) || {};
     const waktuDihapus = statusChat.deletedAt;
     const pesanTerakhir = latestMessages.get(room.id);
 
@@ -2795,6 +3026,14 @@ function renderConversations() {
   });
 
   filtered.sort(function(a, b) {
+    const statusA = hiddenChats.get(a.id) || {};
+    const statusB = hiddenChats.get(b.id) || {};
+
+    const pinA = statusA.pinned ? 1 : 0;
+    const pinB = statusB.pinned ? 1 : 0;
+
+    if (pinA !== pinB) return pinB - pinA;
+
     const pesanA = latestMessages.get(a.id);
     const pesanB = latestMessages.get(b.id);
 
@@ -2949,11 +3188,14 @@ function renderConversations() {
     let timerTekanChat = null;
     let tekanLamaChatAktif = false;
 
-    function tampilkanMenuChat() {
-      list.querySelectorAll(".conversation-menu").forEach(function(menuLain) {
-        menuLain.hidden = true;
-      });
-      menu.hidden = false;
+    function pilihChat(roomId) {
+      if (selectedChatRoomIds.has(roomId)) {
+        selectedChatRoomIds.delete(roomId);
+      } else {
+        selectedChatRoomIds.add(roomId);
+      }
+
+      perbaruiToolbarPilihanChat();
     }
 
     button.addEventListener("pointerdown", function(event) {
@@ -2962,9 +3204,12 @@ function renderConversations() {
       tekanLamaChatAktif = false;
       clearTimeout(timerTekanChat);
 
+      if (selectedChatRoomIds.size > 0) return;
+
       timerTekanChat = setTimeout(function() {
         tekanLamaChatAktif = true;
-        tampilkanMenuChat();
+        selectedChatRoomIds.add(room.id);
+        perbaruiToolbarPilihanChat();
       }, 500);
     });
 
@@ -2976,8 +3221,14 @@ function renderConversations() {
 
     button.addEventListener("contextmenu", function(event) {
       event.preventDefault();
+      clearTimeout(timerTekanChat);
       tekanLamaChatAktif = true;
-      tampilkanMenuChat();
+
+      if (!selectedChatRoomIds.has(room.id)) {
+        selectedChatRoomIds.add(room.id);
+      }
+
+      perbaruiToolbarPilihanChat();
     });
 
     button.addEventListener("click", function(event) {
@@ -2996,8 +3247,21 @@ function renderConversations() {
         return;
       }
 
+      if (selectedChatRoomIds.size > 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        pilihChat(room.id);
+        return;
+      }
+
       openRoom(room.id);
     });
+
+    card.dataset.roomId = room.id;
+    card.classList.toggle(
+      "chat-selected",
+      selectedChatRoomIds.has(room.id)
+    );
 
     card.append(button, favoriteButton, menu);
     list.appendChild(card);

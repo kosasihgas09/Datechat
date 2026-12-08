@@ -175,6 +175,24 @@
           <button type="button" id="logoutHome">Keluar dari akun</button>
         </div>
       </div>
+      <div id="chatSelectionToolbar" class="chat-selection-toolbar" hidden>
+        <button type="button" id="cancelChatSelection" aria-label="Batal memilih" title="Kembali">
+          <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <strong id="selectedChatCount">0</strong>
+        <button type="button" id="pinSelectedChats" aria-label="Sematkan" title="Sematkan">
+          <svg viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-4 4-1 5-2-2-5 5-1-1 5-5-2-2 5-1 4-4z"/></svg>
+        </button>
+        <button type="button" id="deleteSelectedChats" aria-label="Hapus" title="Hapus">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>
+        </button>
+        <button type="button" id="muteSelectedChats" aria-label="Bisukan" title="Bisukan">
+          <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9l5 6m0-6-5 6"/></svg>
+        </button>
+        <button type="button" id="archiveSelectedChats" aria-label="Arsipkan" title="Arsipkan">
+          <svg viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8m-9 4h4"/></svg>
+        </button>
+      </div>
     </header>
 
     <!-- PANEL PROFIL -->
@@ -507,6 +525,7 @@
   <button type="button" data-filter="private">Pribadi</button>
   <button type="button" data-filter="unread">Belum Dibaca</button>
   <button type="button" data-filter="favorite">Favorit</button>
+  <button type="button" data-filter="archived">Arsip</button>
 </nav>
 
 
@@ -557,6 +576,35 @@
     <!-- Dipertahankan agar script lama tidak error -->
     <button type="button" id="inviteButton" hidden>Undang</button>
     <button type="button" id="openGroupChat" hidden>Grup</button>
+
+  <!-- DIALOG HAPUS CHAT TERPILIH -->
+  <section id="selectedChatDeleteDialog"
+    class="selected-chat-delete-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="selectedChatDeleteTitle"
+    hidden>
+    <div class="selected-chat-delete-card">
+      <h2 id="selectedChatDeleteTitle">Hapus chat</h2>
+      <p id="selectedChatDeleteDescription">
+        Pilih tindakan untuk chat yang dipilih.
+      </p>
+
+      <button type="button" id="deleteSelectedHistory">
+        Bersihkan riwayat
+        <small>Chat tetap ada di daftar</small>
+      </button>
+
+      <button type="button" id="deleteSelectedChat">
+        Hapus chat
+        <small>Hilangkan chat dari daftar saya</small>
+      </button>
+
+      <button type="button" id="cancelSelectedChatDelete">
+        Batal
+      </button>
+    </div>
+  </section>
 
   </main>
 
@@ -821,6 +869,34 @@
     </div>
   </section>
 
+  <script>
+    (function () {
+      function tampilkanError(judul, detail) {
+        let panel = document.getElementById("datechatDiagnostic");
+        if (!panel) {
+          panel = document.createElement("pre");
+          panel.id = "datechatDiagnostic";
+          panel.style.cssText =
+            "position:fixed;z-index:999999;inset:10px;overflow:auto;" +
+            "padding:16px;background:#240d18;color:#fff;border:2px solid #ff5577;" +
+            "border-radius:12px;white-space:pre-wrap;font:13px monospace;";
+          document.body.appendChild(panel);
+        }
+        panel.textContent += "\n\n" + judul + "\n" + String(detail);
+      }
+
+      window.addEventListener("error", function (event) {
+        tampilkanError("JAVASCRIPT / MODULE ERROR", event.message || event.type);
+      });
+
+      window.addEventListener("unhandledrejection", function (event) {
+        const alasan = event.reason && (event.reason.stack || event.reason.message)
+          ? (event.reason.stack || event.reason.message)
+          : event.reason;
+        tampilkanError("PROMISE ERROR", alasan);
+      });
+    })();
+  </script>
   <script type="module" src="script.js"></script>
 </body>
 </html>
