@@ -1,0 +1,7 @@
+name = "datechat-auth"
+main = "datechat-auth-worker.js"
+compatibility_date = "2026-11-30"
+
+[[kv_namespaces]]
+binding = "DATECHAT_USERS"
+id = "34c76c1e2df74ae68a4db7c34eaa930f"
