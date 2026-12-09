@@ -5351,6 +5351,9 @@ async function logout() {
 
     await akhiriPresenceSendiri();
     await signOut(auth);
+    usernameLoginInput.value = "";
+    email.value = "";
+    password.value = "";
   } catch (error) {
     alert("Gagal keluar: " + error.message);
   }
